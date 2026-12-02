@@ -371,6 +371,54 @@ class ClubService {
             $groups = preg_split('/[\s,;]+/', $groups, -1, PREG_SPLIT_NO_EMPTY);
         }
         $club->setCalendarGroups(json_encode(array_values(array_unique(array_map('strval', (array)$groups)))));
+
+        // club address book (Contacts\ClubAddressBookProvider): not sent = unchanged, so a form or caller that does not
+        // know these settings never widens or drops who sees the members' contact data
+        if (($data['addressBookGroups'] ?? null) !== null) {
+            $club->setAddressBookGroups(json_encode($this->groupList($data['addressBookGroups'])));
+        }
+        if (($data['addressBookFields'] ?? null) !== null) {
+            $club->setAddressBookFields(json_encode($this->addressBookFields($data['addressBookFields'])));
+        }
+    }
+
+    /**
+     * Nextcloud group ids: a list or a string separated by commas, semicolons or blanks; repeats dropped.
+     *
+     * @return string[]
+     */
+    private function groupList(mixed $raw): array {
+        if (is_string($raw)) {
+            $raw = preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY);
+        }
+        $groups = [];
+        foreach (is_array($raw) ? $raw : [] as $group) {
+            if (is_scalar($group) && trim((string)$group) !== '') {
+                $groups[] = trim((string)$group);
+            }
+        }
+        return array_values(array_unique($groups));
+    }
+
+    /**
+     * The optional fields of the club address book: a list or a comma-separated string of Club::ADDRESS_BOOK_OPTIONAL_FIELDS.
+     *
+     * @return string[]
+     * @throws ValidationException for an unknown field
+     */
+    private function addressBookFields(mixed $raw): array {
+        if (is_string($raw)) {
+            $raw = preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY);
+        }
+        $fields = [];
+        foreach (is_array($raw) ? $raw : [] as $field) {
+            if (!is_string($field) || !in_array($field, Club::ADDRESS_BOOK_OPTIONAL_FIELDS, true)) {
+                throw new ValidationException($this->l->t('Unknown field for the club address book'));
+            }
+            $fields[$field] = true;
+        }
+        // stored in a fixed order, so saving the same choice again is not logged as a change
+        return array_values(array_filter(Club::ADDRESS_BOOK_OPTIONAL_FIELDS, fn (string $f) => isset($fields[$f])));
     }
 
     /**

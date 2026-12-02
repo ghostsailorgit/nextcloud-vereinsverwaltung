@@ -30,6 +30,24 @@
           :placeholder="t('verein', 'board, members')"
           :helper-text="t('verein', 'Comma-separated. Members of these Nextcloud groups automatically see the calendar “Club events” with birthdays and membership anniversaries in their Calendar app and on their phones (read-only). Birthdays are personal data – only enter groups that should see them.')"
         />
+        <h4 class="wide">{{ t('verein', 'Member address book') }}</h4>
+        <NcTextField
+          class="wide"
+          :model-value="form.addressBookGroups"
+          @update:model-value="form.addressBookGroups = $event"
+          :label="t('verein', 'Nextcloud groups for the member address book')"
+          :placeholder="t('verein', 'board, coaches')"
+          :helper-text="t('verein', 'Comma-separated. Members of these Nextcloud groups see the address book “Members” with the active members’ name, email and phone in the Contacts app, in Thunderbird and on their phones (read-only, always up to date). Position, office and groups appear as categories. Empty = nobody. Contact data is personal data – only enter groups that need it.')"
+        />
+        <div class="wide address-book-fields">
+          <span>{{ t('verein', 'Also show in the address book:') }}</span>
+          <NcCheckboxRadioSwitch type="checkbox" :model-value="form.addressBookAddress" @update:model-value="form.addressBookAddress = $event">
+            {{ t('verein', 'Address') }}
+          </NcCheckboxRadioSwitch>
+          <NcCheckboxRadioSwitch type="checkbox" :model-value="form.addressBookBirthDate" @update:model-value="form.addressBookBirthDate = $event">
+            {{ t('verein', 'Date of birth') }}
+          </NcCheckboxRadioSwitch>
+        </div>
         <h4 class="wide">{{ t('verein', 'Emails from the club') }}</h4>
         <p class="wide hint">
           {{ t('verein', 'Reminder letters can be sent by email. They go out through the mail server the Nextcloud administrator has set up (Administration settings → Basic settings → Email server), from its sender address; here you set the name recipients see and the address their replies go to.') }}
@@ -260,6 +278,7 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import Backups from './Backups.vue'
 import CustomFields from './CustomFields.vue'
 import { api } from '../api'
@@ -274,12 +293,12 @@ const emptyAccount = () => ({ id: null, label: '', iban: '', bic: '', creditorId
 
 export default {
   name: 'Clubs',
-  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, Backups, CustomFields },
+  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, NcCheckboxRadioSwitch, Backups, CustomFields },
   setup() {
     const busy = ref(false)
     const newClubName = ref('')
     const accountForm = reactive(emptyAccount())
-    const form = reactive({ name: '', street: '', postalCode: '', city: '', documentsPath: '', calendarGroups: '', mailSenderName: '', mailReplyTo: '', mailLogoUrl: '', welcomeSubject: '', welcomeBody: '', offices: '' })
+    const form = reactive({ name: '', street: '', postalCode: '', city: '', documentsPath: '', calendarGroups: '', addressBookGroups: '', addressBookAddress: false, addressBookBirthDate: false, mailSenderName: '', mailReplyTo: '', mailLogoUrl: '', welcomeSubject: '', welcomeBody: '', offices: '' })
 
     const club = computed(() => currentClub.value)
     const isAdmin = computed(() => clubState.isAdmin)
@@ -325,7 +344,10 @@ export default {
         welcomeSubject: c?.welcomeSubject || '',
         welcomeBody: c?.welcomeBody || '',
         offices: (c?.offices || []).join('\n'),
-        calendarGroups: (c?.calendarGroups || []).join(', ')
+        calendarGroups: (c?.calendarGroups || []).join(', '),
+        addressBookGroups: (c?.addressBookGroups || []).join(', '),
+        addressBookAddress: (c?.addressBookFields || []).includes('address'),
+        addressBookBirthDate: (c?.addressBookFields || []).includes('birthDate')
       })
     }
     watch(club, () => { fillForm(); fillMapping() }, { immediate: true })
@@ -345,7 +367,9 @@ export default {
     }
 
     const saveClub = () => run(async () => {
-      await api.updateClub(club.value.id, { ...form })
+      const { addressBookAddress, addressBookBirthDate, ...data } = form
+      data.addressBookFields = [addressBookAddress && 'address', addressBookBirthDate && 'birthDate'].filter(Boolean).join(',')
+      await api.updateClub(club.value.id, data)
       await loadClubs()
     }, t('verein', 'Club data saved'))
 
@@ -488,6 +512,7 @@ export default {
 .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 .welcome-body { display: flex; flex-direction: column; gap: 4px; }
 .welcome-body textarea { width: 100%; }
+.address-book-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .age-tiers { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 .age-tier { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .age-tier > * { flex: 1 1 120px; }

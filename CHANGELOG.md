@@ -4,6 +4,16 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.24.0] - 2026-12-02
+
+### ✨ Neu
+- **Mitglieder-Adressbuch je Verein** ([#28](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/28)): Im Reiter „Verein“ lassen sich Nextcloud-Gruppen eintragen, deren Mitglieder das Adressbuch „Mitglieder &lt;Verein&gt;“ sehen – in der Kontakte-App, in Thunderbird und auf dem Handy über CardDAV. Es enthält die aktiven Mitglieder mit Name, E-Mail und Telefon, auf Wunsch auch Adresse und Geburtsdatum. Funktion (Vorstand, Kassierer), Amt und die Gruppen im Verein erscheinen als Kategorien, so lässt sich z. B. an alle Trainer oder eine Trainingsgruppe schreiben. Wie beim Vereinskalender wird nichts gespeichert oder synchronisiert: Die Karten entstehen bei jedem Abruf aus den Mitgliederdaten und sind immer aktuell; Ehemalige, Verstorbene, Deaktivierte und Anonymisierte erscheinen nicht. Das Adressbuch ist schreibgeschützt (gepflegt wird nur in der Vereinsverwaltung). Ohne eingetragene Gruppe sieht es niemand.
+
+### 🔒 Sicherheit
+- **JavaScript-Abhängigkeiten:** `minimatch` und `terser` (indirekt über die Build-Werkzeuge) auf Versionen ohne bekannte Schwachstellen angehoben.
+
+---
+
 ## [1.23.2] - 2026-11-17
 
 ### 🐛 Behoben

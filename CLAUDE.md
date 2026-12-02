@@ -31,7 +31,8 @@ php scripts/ApiDocs.php               # regenerate docs/API.md after route chang
 Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the PDF export; without it the export answers 503.
 
 ## Architecture in one screen
-- **Club (`verein_clubs`)** is the top level: name (unique), team-folder path, calendar groups, bank
+- **Club (`verein_clubs`)** is the top level: name (unique), team-folder path, calendar groups, address book groups and
+  optional address book fields (`address_book_groups`, `address_book_fields`, JSON lists, see rule 11), bank
   accounts (`verein_club_accounts`: IBAN, BIC, creditor ID), and `role_mapping` (see automatic rights).
 - **Person (`verein_members`)**: name, address, birth date, own IBAN/BIC, `user_id` (linked Nextcloud
   account, unique). One row per human, shared by all clubs.
@@ -124,8 +125,17 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     registered in `Application::register()`) gives users in a club's calendar groups a read-only calendar computed live from
     the member data (`ClubCalendar`; `ClubEvent` answers `$event['UID']`, which Nextcloud's AppCalendar wrapper relies on).
     Never go back to storing events or sharing a calendar, and never expose it publicly (birth dates are personal data).
-    The only remaining use of DAV internals is the one-time repair step `Migration/RemoveLegacyCalendars` (deletes the
-    pre-0.18 stored calendars; looked up by class name, failures only logged).
+    The one-time repair step `Migration/RemoveLegacyCalendars` (deletes the pre-0.18 stored calendars; looked up by class
+    name, failures only logged) is the only use of DAV internals for the calendar.
+    **Address book, same principle:** `lib/Contacts/ClubAddressBookProvider` gives users in a club's address book groups
+    (`Club::getAddressBookGroupsArray()`, empty = nobody) a read-only address book of the active members, computed live by
+    `ClubCards` (all the logic, unit-tested; vCard 3.0, no timestamps so the ETag only changes with the content). There is no
+    OCP API for app address books over CardDAV, so it implements the DAV app's `OCA\DAV\CardDAV\Integration\IAddressBookProvider`
+    (registered in `appinfo/info.xml` under `<sabre><address-book-plugins>`, which the DAV app only reads for apps of `<types><dav/></types>` - `AppInfoTest`) - a deliberate exception to rule 14: every provider
+    method catches everything and logs, so a failure never breaks a user's other address books. Those DAV/Sabre classes are not
+    in the unit-test autoloader: never let a unit test load `ClubAddressBook`/`ClubCard`/the provider; the integration CI
+    (`smoke.php addressbook` + CardDAV `curl` checks) covers them. Only `Club::ADDRESS_BOOK_OPTIONAL_FIELDS` may be added to a
+    card besides name, email, phone and club; never bank data. Never make it writable or public, never store or sync cards.
 12. **Audit log** (`AuditLogService`, injected as an optional collaborator - a
     service without one just logs nothing, so existing tests that construct a service directly still compile):
     call `record()` after a create/delete, or `diff(before, after)` then `record()` with the result after an
