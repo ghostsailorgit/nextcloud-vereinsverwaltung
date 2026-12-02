@@ -19,7 +19,7 @@ Verein ──< Mitgliedschaft >── Person ── (optional) Nextcloud-Konto
 
 | Tabelle | Inhalt |
 |---|---|
-| `verein_clubs` | Name (eindeutig), Team-Ordner, Kalendergruppen, Zuordnung „Vereinsfunktion → App-Rolle“ |
+| `verein_clubs` | Name (eindeutig), Team-Ordner, Kalendergruppen, Adressbuch-Gruppen und -Zusatzfelder, Zuordnung „Vereinsfunktion → App-Rolle“ |
 | `verein_club_accounts` | Bankkonten eines Vereins, ein Standardkonto |
 | `verein_members` | Personen: Anschrift, Geburtsdatum, eigene IBAN/BIC, verknüpftes Nextcloud-Konto, `anonymized_at` (siehe „Anonymisieren“) |
 | `verein_memberships` | Person × Verein: Funktion, Eintritt, Austritt (Datum oder `leave_unknown`: ausgetreten, Datum unbekannt), Mandat (Referenz, Datum, Datei), eigene Mitgliedsnummer (`member_number`, je Verein eindeutig, geprüft im `MemberService`) |
@@ -239,7 +239,7 @@ Zurückspielen: `occ verein:backup:list` und `occ verein:backup:restore <Name od
 siehe `BackupAccess`). Wer kein Nextcloud-Administrator ist, stellt Rollen, Rollenzuweisungen und das Änderungsprotokoll nicht mit
 wieder her (`BackupService::ADMIN_ONLY_TABLES`); sonst ließen sich damit Rechte vergeben oder Spuren löschen. Weil eine Sicherung
 auch Konto-Verknüpfungen, Funktionen und die Zuordnung Funktion → Rolle enthält, braucht ein Nicht-Admin zusätzlich „Rollen verwalten“. Vorher wird automatisch eine Sicherung des aktuellen Stands angelegt, das Ersetzen läuft in einer Transaktion.
-Der Kalender braucht keine Sicherung: Er wird aus den Mitgliederdaten erzeugt.
+Kalender und Adressbuch brauchen keine Sicherung: Sie werden aus den Mitgliederdaten erzeugt.
 Das Zurückspielen wird in der CI mit SQLite, MySQL, MariaDB und PostgreSQL geprüft (für PostgreSQL werden die ID-Zähler nachgezogen).
 
 ## Kalender
@@ -259,6 +259,37 @@ brauchte die App interne Klassen (`CalDavBackend`, Sharing), und beim Löschen v
 zurück. Der Reparaturschritt `RemoveLegacyCalendars` (in `info.xml` unter `repair-steps`) löscht diese alten Kalender beim
 Update einmalig samt Terminen und Freigaben; schlägt das fehl, bleibt der alte Kalender stehen und kann in der Kalender-App
 gelöscht werden. Die Spalte `verein_clubs.calendar_uri` bleibt nur, damit ältere Sicherungen einspielbar bleiben.
+
+## Adressbuch
+Pro Verein ein Adressbuch „Mitglieder <Verein>“ (Name in der Sprache des Nutzers, englisch „Members …“) mit den aktiven
+Mitgliedern - dieselbe Regel wie beim Kalender, also keine Ausgetretenen, Verstorbenen, Deaktivierten oder Anonymisierten
+(Wunsch aus Issue #28: Trainer und Vorstand finden Telefon und E-Mail schnell, Verteiler in Thunderbird).
+
+Gebaut wie der Kalender: **nichts wird gespeichert oder synchronisiert.** `lib/Contacts/ClubCards.php` erzeugt die vCards
+(Version 3.0) bei jedem Abruf aus den Mitgliederdaten; `ClubAddressBookProvider`, `ClubAddressBook` und `ClubCard` reichen sie
+nur an Nextcloud weiter. Gepflegt wird ausschließlich in der Vereinsverwaltung - das Adressbuch ist schreibgeschützt
+(Anlegen, Ändern, Löschen über CardDAV = 403), sonst gäbe es zwei Stellen für dieselben Daten und Konflikte etwa bei der
+E-Mail-Adresse für Vorabankündigungen.
+
+- **Wer es sieht:** Mitglieder der im Verein eingetragenen Nextcloud-Gruppen (Reiter „Verein“, „Nextcloud-Gruppen für das
+  Mitglieder-Adressbuch“, Spalte `verein_clubs.address_book_groups`). Leer = niemand; das ist der Ausgangszustand nach dem
+  Update. Die App prüft die Gruppenzugehörigkeit selbst und nur für aktivierte Konten. Nie öffentlich.
+- **Was drin steht:** Name, E-Mail, Telefon und der Verein (ORG). Adresse und Geburtsdatum nur, wenn der Verein sie
+  einschaltet (`verein_clubs.address_book_fields`, JSON-Liste aus `Club::ADDRESS_BOOK_OPTIONAL_FIELDS`; andere Felder wie die
+  IBAN sind gar nicht vorgesehen). Kategorien: Funktion (nur Vorstand/Kassierer, nicht „Mitglied“), Amt und die Gruppen im
+  Verein, in denen die Person gerade ist. Die Kontakte-App zeigt Kategorien als Gruppen.
+- **Nicht mitgeschickt = unverändert:** `ClubService` ändert die beiden Einstellungen nur, wenn sie im Aufruf vorkommen, damit
+  eine ältere Oberfläche oder ein Skript die Sichtbarkeit nie versehentlich erweitert oder löscht.
+- **Synchronisation:** Die Karten enthalten keine Zeitstempel; ihr ETag ist ein Hash des Inhalts und ändert sich genau dann,
+  wenn sich die Karte ändert. Das Adressbuch meldet ein `getctag` über alle ETags, danach richten sich Clients ohne Sync-Token.
+- **Schnittstelle:** Anders als beim Kalender gibt es dafür keine öffentliche `OCP`-Schnittstelle (`OCP\Contacts\IManager`
+  erreicht nur die Suche, nicht CardDAV). Genutzt wird die Integrationsschnittstelle der DAV-App
+  `OCA\DAV\CardDAV\Integration\IAddressBookProvider` (seit Nextcloud 19, auch von Nextclouds App „Contacts Interaction“
+  benutzt), angemeldet in `appinfo/info.xml` unter `<sabre><address-book-plugins>`; dafür muss die App dort auch den Typ `<types><dav/></types>` haben, sonst übergeht Nextclouds `PluginManager` den Eintrag stillschweigend (`AppInfoTest` prüft beides). Die Ausnahme von Regel 14 ist bewusst:
+  Jede Methode des Providers fängt alle Fehler ab und schreibt sie ins Log, damit ein Problem nie die übrigen Adressbücher
+  eines Nutzers lahmlegt. Weil die DAV-Klassen in den Unit-Tests fehlen, steckt die Logik in `ClubCards` (Unit-Test
+  `ClubCardsTest`); die Anbindung prüft die CI gegen echte Nextcloud-Installationen 33 bis 35 (`smoke.php addressbook` und
+  CardDAV-Abrufe mit `curl`).
 
 ## Technik
 - Backend: PHP, Nextcloud AppFramework (Controller → Service → Mapper/Entity), Migrationen in `lib/Migration`.

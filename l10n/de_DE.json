@@ -1139,7 +1139,16 @@
         "leaves before %s": "tritt vor %s aus",
         "the account holder has died, the mandate is no longer valid": "Kontoinhaber ist verstorben, das Mandat gilt nicht mehr",
         "{id} – already linked to a person in another club": "{id} – schon mit einer Person in einem anderen Verein verknüpft",
-        "{user} is already linked to a person in another club": "{user} ist schon mit einer Person in einem anderen Verein verknüpft"
+        "{user} is already linked to a person in another club": "{user} ist schon mit einer Person in einem anderen Verein verknüpft",
+        "Member address book": "Mitglieder-Adressbuch",
+        "Nextcloud groups for the member address book": "Nextcloud-Gruppen für das Mitglieder-Adressbuch",
+        "board, coaches": "Vorstand, Trainer",
+        "Comma-separated. Members of these Nextcloud groups see the address book “Members” with the active members’ name, email and phone in the Contacts app, in Thunderbird and on their phones (read-only, always up to date). Position, office and groups appear as categories. Empty = nobody. Contact data is personal data – only enter groups that need it.": "Kommagetrennt. Mitglieder dieser Nextcloud-Gruppen sehen das Adressbuch „Mitglieder“ mit Name, E-Mail und Telefon der aktiven Mitglieder in der Kontakte-App, in Thunderbird und auf dem Handy (schreibgeschützt, immer aktuell). Funktion, Amt und Gruppen erscheinen als Kategorien. Leer = niemand. Kontaktdaten sind personenbezogene Daten – nur Gruppen eintragen, die sie brauchen.",
+        "Also show in the address book:": "Im Adressbuch zusätzlich zeigen:",
+        "Address book groups": "Adressbuch-Gruppen",
+        "Address book fields": "Adressbuch-Felder",
+        "Members %s": "Mitglieder %s",
+        "Unknown field for the club address book": "Unbekanntes Feld für das Vereins-Adressbuch"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

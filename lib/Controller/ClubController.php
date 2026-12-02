@@ -213,6 +213,8 @@ class ClubController extends Controller {
             'welcomeBody' => $this->request->getParam('welcomeBody'),
             // not sent = unchanged
             'offices' => $this->request->getParam('offices'),
+            'addressBookGroups' => $this->request->getParam('addressBookGroups'),
+            'addressBookFields' => $this->request->getParam('addressBookFields'),
         ];
     }
 

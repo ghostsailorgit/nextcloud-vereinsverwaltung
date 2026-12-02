@@ -189,6 +189,39 @@ jobs:
           if grep -E '"level":[34]' data/nextcloud.log 2>/dev/null | grep -iE 'Undefined array key|AppCalendar|verein' ; then echo "FAIL warnings in nextcloud.log"; exit 1; fi
           echo "ok   no calendar warnings in nextcloud.log"
 
+      - name: Club address book (app address book of the DAV app, read-only over CardDAV)
+        working-directory: server
+        run: |
+          php apps/verein/tests/Integration/smoke.php addressbook
+          CLUB=$(php -r 'echo json_decode(file_get_contents("apps/verein/tests/Integration/smoke-state.json"), true)["clubId"];')
+          php -S 127.0.0.1:8082 > /tmp/php-server-ab.log 2>&1 &
+          sleep 3
+          BASE=http://127.0.0.1:8082/remote.php/dav/addressbooks/users
+          BOOK="z-app-generated--verein--club-$CLUB"
+          PROPS='<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:getetag/></d:prop></d:propfind>'
+          curl -s -u ci-user:ci-user-password -X PROPFIND -H 'Depth: 1' --data "$PROPS" "$BASE/ci-user/" > /tmp/abhome.xml
+          grep -q "$BOOK/" /tmp/abhome.xml || { echo "FAIL club address book not in ci-user's address book home"; head -c 1500 /tmp/abhome.xml; exit 1; }
+          curl -s -u ci-user:ci-user-password -X PROPFIND -H 'Depth: 1' --data "$PROPS" "$BASE/ci-user/$BOOK/" > /tmp/abbook.xml
+          N=$(grep -o '\.vcf</d:href>' /tmp/abbook.xml | wc -l)
+          test "$N" = "4" || { echo "FAIL expected 4 cards over CardDAV, got $N"; head -c 1500 /tmp/abbook.xml; exit 1; }
+          echo "ok   CardDAV: $BOOK with $N cards"
+          CARD=$(grep -oE "verein-club-$CLUB-member-[0-9]+\.vcf" /tmp/abbook.xml | head -1)
+          curl -s -u ci-user:ci-user-password "$BASE/ci-user/$BOOK/$CARD" > /tmp/card.vcf
+          grep -q '^BEGIN:VCARD' /tmp/card.vcf && grep -q '^ORG:CI Verein' /tmp/card.vcf || { echo "FAIL card $CARD"; cat /tmp/card.vcf; exit 1; }
+          echo "ok   GET $CARD is a vCard of the club"
+          for M in PUT DELETE; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' -u ci-user:ci-user-password -X $M --data 'BEGIN:VCARD' "$BASE/ci-user/$BOOK/$CARD")
+            test "$CODE" = "403" && echo "ok   CardDAV $M of a card refused ($CODE)" || { echo "FAIL $M answered $CODE"; exit 1; }
+          done
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -u ci-user:ci-user-password -X PUT --data 'BEGIN:VCARD' "$BASE/ci-user/$BOOK/new.vcf")
+          test "$CODE" = "403" && echo "ok   CardDAV new card refused ($CODE)" || { echo "FAIL new card answered $CODE"; exit 1; }
+          if curl -s -u admin:admin -X PROPFIND -H 'Depth: 1' --data "$PROPS" "$BASE/admin/" | grep -q "$BOOK/"; then
+            echo "FAIL admin (not in the address book group) sees the club address book"; exit 1
+          fi
+          echo "ok   admin (not in the group) does not see it"
+          if grep -E '"level":[34]' data/nextcloud.log 2>/dev/null | grep -iE 'Undefined array key|ExternalAddressBook|CardDAV|verein' ; then echo "FAIL warnings in nextcloud.log"; exit 1; fi
+          echo "ok   no address book warnings in nextcloud.log"
+
       - name: appinfo/info.xml matches Nextcloud's schema
         run: |
           php -r 'libxml_use_internal_errors(true); $d = new DOMDocument(); $d->load($argv[1]);

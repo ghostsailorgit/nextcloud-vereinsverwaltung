@@ -13,7 +13,8 @@
  *   php smoke.php mutate  deletes a member (to see the restore bring it back)
  *   php smoke.php calendar the club app calendar for a group member (not for others) and the one-time removal of
  *                         an old stored calendar by the repair step RemoveLegacyCalendars
- *   php smoke.php verify  after `occ verein:backup:restore <backup> --yes`: counts must equal the backup's
+ *   php smoke.php addressbook the club address book (app address book of the DAV app) for a group member, not for others
+ *   php smoke.php verify after `occ verein:backup:restore <backup> --yes`: counts must equal the backup's
  *
  * Exits non-zero on the first failed check. Only made-up data ("CI ..."), in a throw-away CI instance.
  */
@@ -229,6 +230,57 @@ if ($mode === 'calendar') {
     $again->lines = [];
     $step->run($again);
     check($again->lines === [], 'second run of the repair step does nothing');
+    exit(0);
+}
+if ($mode === 'addressbook') {
+    // the club address book (Contacts\ClubAddressBookProvider): only for users in one of the club's address book groups
+    $groups = svc(\OCP\IGroupManager::class);
+    $group = $groups->createGroup('ci-adressbuch');
+    $group->addUser(svc(\OCP\IUserManager::class)->get('ci-user'));
+    $clubs = svc(ClubService::class);
+    $club = $clubs->find($state['clubId']);
+    $provider = svc(\OCA\Verein\Contacts\ClubAddressBookProvider::class);
+    check($provider->fetchAllForAddressBookHome('principals/users/ci-user') === [], 'no address book while the club has no address book groups');
+    $clubs->update($club->getId(), ['name' => $club->getName(), 'street' => $club->getStreet(), 'postalCode' => $club->getPostalCode(),
+        'city' => $club->getCity(), 'calendarGroups' => $club->getCalendarGroupsArray(), 'addressBookGroups' => 'ci-adressbuch', 'addressBookFields' => 'address,birthDate']);
+    $books = $provider->fetchAllForAddressBookHome('principals/users/ci-user');
+    $uri = \OCA\Verein\Contacts\ClubAddressBookProvider::URI_PREFIX . $club->getId();
+    check(count($books) === 1 && $books[0]->getName() === 'z-app-generated--verein--' . $uri, 'ci-user (in the address book group) gets the club address book');
+    check($provider->hasAddressBookInAddressBookHome('principals/users/ci-user', $uri), 'ci-user can open it by its uri');
+    check($provider->fetchAllForAddressBookHome('principals/users/admin') === [], 'admin (not in the group) gets no club address book');
+    check($provider->getAddressBookInAddressBookHome('principals/users/admin', $uri) === null, 'admin cannot open it by its uri either');
+    check(!$provider->hasAddressBookInAddressBookHome('principals/users/ci-user', \OCA\Verein\Contacts\ClubAddressBookProvider::URI_PREFIX . $state['otherClubId']), 'the other club (no groups) is not visible');
+    // active members of the run: Müller, Jung, Mitglied (honorary), Spät; paused/former/anonymized are not in it
+    $cards = $books[0]->getChildren();
+    check(count($cards) === 4, 'club address book has 4 cards (got ' . count($cards) . ')');
+    $byName = function () use ($provider): array {
+        $out = [];
+        foreach ($provider->fetchAllForAddressBookHome('principals/users/ci-user')[0]->getChildren() as $card) {
+            $vcard = \Sabre\VObject\Reader::read($card->get());
+            $out[(string)$vcard->FN] = ['vcard' => $vcard, 'etag' => $card->getETag()];
+        }
+        return $out;
+    };
+    $before = $byName();
+    $mueller = $before['Jördis CI Müller']['vcard'] ?? null;
+    check($mueller !== null && str_contains((string)$mueller->ADR, 'Musterweg 1') && str_contains((string)$mueller->BDAY, '1980')
+        && (string)$mueller->ORG === 'CI Verein', 'card with address, date of birth and club');
+    check(isset($before['Lea CI Spät']) && $before['Lea CI Spät']['vcard']->TEL === null, 'no phone on the card while the member has none');
+    // a change in the club app shows up at the next request - nothing to sync
+    $members = svc(MemberService::class);
+    foreach ($members->findAll($club->getId()) as $m) {
+        if ($m->getName() === 'CI Spät') {
+            $members->update($club->getId(), $m->getId(), ['name' => 'CI Spät', 'firstName' => 'Lea', 'joinDate' => '2025-10-15', 'birthDate' => '1990-05-05',
+                'gender' => 'W', 'role' => 'member', 'phone' => '+49 170 1234567', 'email' => 'lea@example.org',
+                'street' => 'Musterweg 4', 'postalCode' => '12345', 'city' => 'Musterstadt']);
+        }
+    }
+    $after = $byName();
+    $lea = $after['Lea CI Spät']['vcard'] ?? null;
+    check($lea !== null && (string)$lea->TEL === '+49 170 1234567' && (string)$lea->EMAIL === 'lea@example.org' && str_contains((string)$lea->ADR, 'Musterweg 4'),
+        'phone, email and address appear right after the change');
+    check($after['Lea CI Spät']['etag'] !== $before['Lea CI Spät']['etag'] && $after['Jördis CI Müller']['etag'] === $before['Jördis CI Müller']['etag'],
+        'only the changed card gets a new ETag');
     exit(0);
 }
 if ($mode === 'verify') {

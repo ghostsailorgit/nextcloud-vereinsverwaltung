@@ -38,13 +38,18 @@ No extra PHP extensions, tools or system cron are needed. **Please** check the f
 - **Rechte je Verein**, als Rollen vergeben oder automatisch aus der Funktion eines Mitglieds über sein verknüpftes Nextcloud-Konto.
 - **Meine Daten:** Verknüpfte Mitglieder sehen (und laden herunter), was der Verein über sie gespeichert hat.
 - **Vereinskalender** mit Geburtstagen und Vereinsjubiläen, nur für die ausgewählten Nextcloud-Gruppen sichtbar.
+- **Mitglieder-Adressbuch** je Verein in der Kontakte-App, in Thunderbird und auf dem Handy (schreibgeschützt, mit Funktion, Amt und Gruppen als Kategorien), nur für die ausgewählten Nextcloud-Gruppen sichtbar.
 - **Datenschutz:** Änderungsprotokoll ohne personenbezogene Daten im Klartext, Datenauskunft, Anonymisieren, tägliche Sicherung mit Wiederherstellung.
 
 Es werden keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron benötigt. **Bitte** die erste SEPA-Datei vor dem ersten echten Einzug mit dem Prüfwerkzeug der eigenen Bank kontrollieren.]]></description>
-    <version>1.23.2</version>
+    <version>1.24.0</version>
     <licence>agpl</licence>
     <author>Vereinsverwaltung</author>
     <namespace>Verein</namespace>
+    <types>
+        <!-- the DAV app only loads address book providers (<sabre> below) of apps of type dav -->
+        <dav/>
+    </types>
     <documentation>
         <user>https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung#readme</user>
         <admin>https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/blob/master/docs/INSTALLATION.md</admin>
@@ -90,5 +95,11 @@ Es werden keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron ben�
             <order>10</order>
         </navigation>
     </navigations>
+
+    <sabre>
+        <address-book-plugins>
+            <plugin>OCA\Verein\Contacts\ClubAddressBookProvider</plugin>
+        </address-book-plugins>
+    </sabre>
 
 </info>

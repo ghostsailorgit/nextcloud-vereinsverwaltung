@@ -110,7 +110,7 @@ const FIELDS = {
   mandateReference: t('verein', 'Mandate reference'), mandateDate: t('verein', 'Date of signature'), mandateFile: t('verein', 'Mandate file'), amount: t('verein', 'Amount'),
   status: t('verein', 'Status'), dueDate: t('verein', 'Due on'), description: t('verein', 'Comment'), period: t('verein', 'Fee year'), memberId: t('verein', 'Person'),
   isDefault: t('verein', 'default'), label: t('verein', 'Label'), creditorId: t('verein', 'Creditor ID'), permissions: t('verein', 'Permissions'),
-  roleId: t('verein', 'Role'), documentsPath: t('verein', 'Team folder'), calendarGroups: t('verein', 'Calendar groups'), paidDate: t('verein', 'Paid on'),
+  roleId: t('verein', 'Role'), documentsPath: t('verein', 'Team folder'), calendarGroups: t('verein', 'Calendar groups'), addressBookGroups: t('verein', 'Address book groups'), addressBookFields: t('verein', 'Address book fields'), paidDate: t('verein', 'Paid on'),
   roleMapping: t('verein', 'Automatic permissions')
 }
 const DATE_FIELDS = ['joinDate', 'leaveDate', 'dueDate', 'paidDate', 'birthDate', 'mandateDate']
