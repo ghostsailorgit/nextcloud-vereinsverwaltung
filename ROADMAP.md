@@ -1,13 +1,13 @@
 # Planung
 
-Stand: Version 1.25.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
+Stand: Version 1.26.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
 
 ## Fertig
 
 | Thema | Inhalt |
 |---|---|
 | Mehrere Vereine | Vereine, Mitgliedschaften (eine Person in mehreren Vereinen), Bankkonten, Rechte je Verein |
-| Mitglieder | Stammdaten, Deaktivieren, Import aus CSV mit Vorschau, IBAN-Prüfung und Dubletten-Erkennung, eigene Mitgliedsnummer je Verein, Liste nach jeder Spalte sortierbar, Austrittsdatum einzeln per API und Schutz vor gleichzeitigen Änderungen, eigene Felder je Verein (Text, Zahl, Datum, Auswahl, Mehrfachauswahl, Ja/Nein) mit Filter in der Mitgliederliste, gruppiert in Bereiche mit eigenen Seh- und Änderungsrechten je Rolle |
+| Mitglieder | Stammdaten, Deaktivieren, Import aus CSV mit Vorschau, IBAN-Prüfung und Dubletten-Erkennung, eigene Mitgliedsnummer je Verein, Liste nach jeder Spalte sortierbar, Fotos je Verein, Austrittsdatum einzeln per API und Schutz vor gleichzeitigen Änderungen, eigene Felder je Verein (Text, Zahl, Datum, Auswahl, Mehrfachauswahl, Ja/Nein) mit Filter in der Mitgliederliste, gruppiert in Bereiche mit eigenen Seh- und Änderungsrechten je Rolle |
 | Mitgliedsbestätigung | E-Mail mit eigenem Text und Platzhaltern (auch eigene Felder, nur die für den Absender sichtbaren), nur auf Wunsch, Mitglieds-IBAN gekürzt |
 | Bestandsmeldung | Jahrgänge nach Geschlecht zum Stichtag, XML-Datei der DOSB-Schnittstelle |
 | Gruppen | Gruppen innerhalb des Vereins (z. B. Trainingsgruppen) mit Ein- und Austritt je Aufenthalt, Anzeige und Filter in der Mitgliederliste |
@@ -15,7 +15,7 @@ Stand: Version 1.25.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 | Beiträge | Kategorien (ein Betrag oder nach Alter gestaffelt mit einstellbarem Stichtag, jährlich bis monatlich zahlbar, einmalige Aufnahmegebühr, eigener Verwendungszweck), Beitragslauf mit Vorschau (wahlweise anteilig bei Eintritt im laufenden Jahr, oder Eintrittsjahr ganz beitragsfrei per Häkchen am Mitglied), Überfällige markieren, Mahnwesen (Zahlungserinnerung, 1. und letzte Mahnung, Schreiben per E-Mail über den Nextcloud-Mailserver oder als PDF), Mitglieder deaktivieren, zusätzlicher Beitrag je Gruppe (Abteilungsbeiträge), je Mitglied abweichend |
 | SEPA | Lastschriftdatei (pain.008.001.02) je Verein und Konto, in der CI gegen das offizielle Schema geprüft, SEPA-Zeichensatz, Einzug nie vor Fälligkeit, Einzugsdatum nach Bankarbeitstagen oder frei wählbar, freiwillige Vorabankündigung per E-Mail, Mandatsverwaltung, Meldung nicht einziehbarer Beiträge mit Grund, Einzugsläufe mit Status „im Einzug“ (kein doppelter Einzug, danach bezahlt oder zurück auf offen), Buchungsübersicht je Einzug (CSV) |
 | Kalender | Geburtstage und Jubiläen je Verein als App-Kalender über Nextclouds öffentliche Schnittstelle, sichtbar nur für ausgewählte Gruppen |
-| Adressbuch | Aktive Mitglieder je Verein als schreibgeschütztes App-Adressbuch (Kontakte-App, Thunderbird, Handy über CardDAV) mit Funktion, Amt und Gruppen als Kategorien, Adresse und Geburtsdatum nur auf Wunsch, sichtbar nur für ausgewählte Gruppen |
+| Adressbuch | Aktive Mitglieder je Verein als schreibgeschütztes App-Adressbuch (Kontakte-App, Thunderbird, Handy über CardDAV) mit Funktion, Amt und Gruppen als Kategorien, Adresse, Geburtsdatum und freigegebene Fotos nur auf Wunsch, sichtbar nur für ausgewählte Gruppen |
 | Sicherheit und Betrieb | Rechte- und CSRF-Prüfung pro Endpunkt (per Test erzwungen), Sicherheits-Audit 11/2026 umgesetzt (Rechte an vereinsübergreifenden Personendaten, Abteilungsleitungen ohne Beitragsfelder), tägliche Sicherung mit Wiederherstellung über `occ` oder die Oberfläche, Änderungsprotokoll mit Aufbewahrungsfristen, einheitliche Fehlerbehandlung |
 | Datenschutz | Person anonymisieren statt löschen (mit Bestätigung durch Eintippen des Namens), Datenauskunft einer Person, Änderungsprotokoll ohne Klartext bei personenbezogenen Feldern, Reiter „Protokoll“ |
 | Qualität | Automatische Tests und CI, Integrationstests gegen Nextcloud 33-35 mit SQLite, MySQL, MariaDB und PostgreSQL, API-Übersicht aus dem Code erzeugt |
@@ -26,7 +26,7 @@ Stand: Version 1.25.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 
 ## Als Nächstes
 
-- Mitgliedsfotos je Verein, auf Wunsch als Kontaktfoto im Mitglieder-Adressbuch ([#69](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/69)).
+- Wünsche aus den Issues; derzeit nichts Größeres offen.
 
 ## Ideen ohne Termin
 

@@ -47,6 +47,9 @@
           <NcCheckboxRadioSwitch type="checkbox" :model-value="form.addressBookBirthDate" @update:model-value="form.addressBookBirthDate = $event">
             {{ t('verein', 'Date of birth') }}
           </NcCheckboxRadioSwitch>
+          <NcCheckboxRadioSwitch type="checkbox" :model-value="form.addressBookPhoto" @update:model-value="form.addressBookPhoto = $event">
+            {{ t('verein', 'Photos (only those released for the address book in the member form)') }}
+          </NcCheckboxRadioSwitch>
         </div>
         <h4 class="wide">{{ t('verein', 'Emails from the club') }}</h4>
         <p class="wide hint">
@@ -298,7 +301,7 @@ export default {
     const busy = ref(false)
     const newClubName = ref('')
     const accountForm = reactive(emptyAccount())
-    const form = reactive({ name: '', street: '', postalCode: '', city: '', documentsPath: '', calendarGroups: '', addressBookGroups: '', addressBookAddress: false, addressBookBirthDate: false, mailSenderName: '', mailReplyTo: '', mailLogoUrl: '', welcomeSubject: '', welcomeBody: '', offices: '' })
+    const form = reactive({ name: '', street: '', postalCode: '', city: '', documentsPath: '', calendarGroups: '', addressBookGroups: '', addressBookAddress: false, addressBookBirthDate: false, addressBookPhoto: false, mailSenderName: '', mailReplyTo: '', mailLogoUrl: '', welcomeSubject: '', welcomeBody: '', offices: '' })
 
     const club = computed(() => currentClub.value)
     const isAdmin = computed(() => clubState.isAdmin)
@@ -347,7 +350,8 @@ export default {
         calendarGroups: (c?.calendarGroups || []).join(', '),
         addressBookGroups: (c?.addressBookGroups || []).join(', '),
         addressBookAddress: (c?.addressBookFields || []).includes('address'),
-        addressBookBirthDate: (c?.addressBookFields || []).includes('birthDate')
+        addressBookBirthDate: (c?.addressBookFields || []).includes('birthDate'),
+        addressBookPhoto: (c?.addressBookFields || []).includes('photo')
       })
     }
     watch(club, () => { fillForm(); fillMapping() }, { immediate: true })
@@ -367,8 +371,8 @@ export default {
     }
 
     const saveClub = () => run(async () => {
-      const { addressBookAddress, addressBookBirthDate, ...data } = form
-      data.addressBookFields = [addressBookAddress && 'address', addressBookBirthDate && 'birthDate'].filter(Boolean).join(',')
+      const { addressBookAddress, addressBookBirthDate, addressBookPhoto, ...data } = form
+      data.addressBookFields = [addressBookAddress && 'address', addressBookBirthDate && 'birthDate', addressBookPhoto && 'photo'].filter(Boolean).join(',')
       await api.updateClub(club.value.id, data)
       await loadClubs()
     }, t('verein', 'Club data saved'))

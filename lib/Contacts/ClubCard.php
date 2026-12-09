@@ -20,7 +20,7 @@ class ClubCard implements ICard, IACL {
     use ACLTrait;
 
     /**
-     * @param array{name: string, uid: string, data: string, etag: string} $card
+     * @param array{name: string, uid: string, data: string|\Closure(): string, etag: string} $card data: a closure where the card has a photo, built on first use (ClubCards)
      */
     public function __construct(
         private array $card,
@@ -30,6 +30,13 @@ class ClubCard implements ICard, IACL {
 
     #[\Override]
     public function get() {
+        return $this->data();
+    }
+
+    private function data(): string {
+        if ($this->card['data'] instanceof \Closure) {
+            $this->card['data'] = ($this->card['data'])();
+        }
         return $this->card['data'];
     }
 
@@ -45,7 +52,7 @@ class ClubCard implements ICard, IACL {
 
     #[\Override]
     public function getSize() {
-        return strlen($this->card['data']);
+        return strlen($this->data());
     }
 
     #[\Override]

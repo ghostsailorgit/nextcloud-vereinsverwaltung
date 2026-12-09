@@ -4,6 +4,15 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.26.0] - 2026-12-09
+
+### ✨ Neu
+- **Mitgliedsfotos** ([#69](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/69)): Im Mitgliederformular lässt sich ein Foto hochladen, ersetzen und entfernen (JPEG oder PNG bis 5 MB). Gespeichert wird es verkleinert auf höchstens 512 Pixel und neu kodiert, also ohne Standort- und Kameradaten; das Original wird nicht aufbewahrt. Jeder Verein pflegt sein eigenes Foto eines Mitglieds, ein Foto erscheint nie in einem anderen Verein. Die Mitgliederliste zeigt ein kleines Vorschaubild. Ändern darf das Foto, wer das Mitglied bearbeiten darf (Abteilungsleitungen nur in ihren Gruppen), sehen, wer das Mitglied sehen darf.
+- **Fotos im Mitglieder-Adressbuch**: nur wenn der Verein in seinen Einstellungen „Fotos“ fürs Adressbuch einschaltet **und** das Foto im Mitgliederformular mit „Foto im Adressbuch zeigen“ freigegeben ist; beides ist zunächst aus. Das Foto steckt in der Kontaktkarte selbst (keine öffentliche Bild-Adresse). Hochladen, Ersetzen, Entfernen und Zurücknehmen der Freigabe ändern die Karte beim nächsten Abgleich. Bereits auf Geräte synchronisierte Kopien kann der Server nicht zurückholen.
+- Fotos gehören zur Sicherung und Wiederherstellung (ältere Sicherungen ohne Fotos lassen vorhandene Fotos unverändert), werden beim Anonymisieren in allen Vereinen und beim Entfernen aus dem Verein gelöscht und im Protokoll vermerkt (ohne Bild).
+
+---
+
 ## [1.25.0] - 2026-12-09
 
 ### ✨ Neu

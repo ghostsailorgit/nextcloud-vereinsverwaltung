@@ -44,7 +44,8 @@ class ClubAddressBookProvider implements IAddressBookProvider {
         private IUserManager $userManager,
         private IGroupManager $groupManager,
         private LoggerInterface $logger,
-        ?IL10N $l10n = null
+        ?IL10N $l10n = null,
+        private ?\OCA\Verein\Db\MemberPhotoMapper $photos = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -108,7 +109,17 @@ class ClubAddressBookProvider implements IAddressBookProvider {
             self::URI_PREFIX . $clubId,
             $this->l->t('Members %s', [$club->getName()]),
             $principalUri,
-            fn () => (new ClubCards($this->l))->build($club, $this->members->findByClub($clubId), $this->groups->currentGroupNames($clubId))
+            fn () => (new ClubCards($this->l))->build(
+                $club,
+                $this->members->findByClub($clubId),
+                $this->groups->currentGroupNames($clubId),
+                in_array('photo', $club->getAddressBookFieldList(), true) ? ($this->photos?->metaByClub($clubId) ?? []) : [],
+                $this->photos === null ? null : function (int $memberId) use ($clubId): ?string {
+                    $photo = $this->photos->findOne($clubId, $memberId);
+                    $jpeg = $photo !== null && $photo->getInAddressBook() ? base64_decode((string)$photo->getPhoto(), true) : false;
+                    return $jpeg === false ? null : $jpeg;
+                }
+            )
         );
     }
 }

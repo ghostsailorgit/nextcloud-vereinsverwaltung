@@ -41,7 +41,8 @@ class MemberService {
         private ?AuditLogService $auditLog = null,
         ?IL10N $l10n = null,
         private ?\OCA\Verein\Db\ClubGroupMemberMapper $groupPeriods = null,
-        private ?IDBConnection $db = null
+        private ?IDBConnection $db = null,
+        private ?\OCA\Verein\Db\MemberPhotoMapper $photos = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -313,6 +314,8 @@ class MemberService {
         }
         $this->membershipMapper->clearPayer($id, $clubId);
         $this->groupPeriods?->deleteByMemberAndClub($id, $clubId);
+        // the photo belongs to the membership (#69)
+        $this->photos?->deleteByMemberAndClub($id, $clubId);
         $membershipId = $member->getMembership()->getId();
         $this->membershipMapper->delete($member->getMembership());
         $this->auditLog?->record($clubId, 'membership', $membershipId, 'delete');
@@ -402,6 +405,8 @@ class MemberService {
         $member->setAnonymizedAt(date('Y-m-d H:i:s'));
         $member->setUpdatedAt(date('Y-m-d H:i:s'));
         $member = $this->mapper->update($member);
+        // photos are personal data too, in every club (#69)
+        $this->photos?->deleteByMember($id);
 
         // one entry per club, so it shows up in each club's "Protokoll" tab (null would be visible nowhere)
         $clubIds = array_values(array_unique(array_map(fn ($m) => $m->getClubId(), $memberships)));

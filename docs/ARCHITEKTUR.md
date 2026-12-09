@@ -287,6 +287,14 @@ E-Mail-Adresse für Vorabankündigungen.
   einschaltet (`verein_clubs.address_book_fields`, JSON-Liste aus `Club::ADDRESS_BOOK_OPTIONAL_FIELDS`; andere Felder wie die
   IBAN sind gar nicht vorgesehen). Kategorien: Funktion (nur Vorstand/Kassierer, nicht „Mitglied“), Amt und die Gruppen im
   Verein, in denen die Person gerade ist. Die Kontakte-App zeigt Kategorien als Gruppen.
+- **Fotos (#69):** `verein_member_photos`, ein Foto je Mitgliedschaft (jeder Verein pflegt sein eigenes, nie vereinsübergreifend).
+  `MemberPhotoService` prüft den Upload (JPEG/PNG, 5 MB, 40 Megapixel) und kodiert mit GD neu: höchstens 512 px plus 64-px-Quadrat
+  für die Liste, ohne EXIF; das Original wird nicht gespeichert. Gespeichert in der Datenbank (base64), damit Sicherung,
+  Wiederherstellung, Anonymisieren und Entfernen sie wie andere Mitgliedsdaten behandeln. Sehen = `verein.member.view`,
+  ändern = `verein.member.manage`, beides über `MemberScope`. Auf der Karte als eingebettetes `PHOTO` nur mit dem optionalen
+  Feld `photo` des Vereins **und** der Freigabe am Mitglied (`in_address_book`, Standard aus). Beim Auflisten werden keine
+  Bilder geladen: der ETag einer Karte mit Foto ist ein Hash aus Karte ohne Foto und Foto-Hash, das Bild selbst lädt erst
+  `ClubCard::get()` (Closure aus `ClubCards::build()`).
 - **Nicht mitgeschickt = unverändert:** `ClubService` ändert die beiden Einstellungen nur, wenn sie im Aufruf vorkommen, damit
   eine ältere Oberfläche oder ein Skript die Sichtbarkeit nie versehentlich erweitert oder löscht.
 - **Synchronisation:** Die Karten enthalten keine Zeitstempel; ihr ETag ist ein Hash des Inhalts und ändert sich genau dann,

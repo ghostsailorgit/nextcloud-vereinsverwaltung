@@ -176,4 +176,55 @@ class ClubCardsTest extends TestCase {
         $this->assertSame(['address', 'birthDate'], $club->getAddressBookFieldList(), 'only known optional fields, never e.g. the IBAN');
         $this->assertSame([], (new Club())->getAddressBookGroupsArray(), 'not set = nobody');
     }
+
+    /** #69: a photo only with the club's field and the member's release; loaded only when the card is fetched */
+    public function testPhotoOnlyWithTheClubFieldAndTheRelease(): void {
+        $jpeg = "\xFF\xD8\xFF\xE0fake-jpeg";
+        $loaded = [];
+        $loader = function (int $id) use ($jpeg, &$loaded) {
+            $loaded[] = $id;
+            return $jpeg;
+        };
+        $members = [$this->member(1, 'Max', 'Mustermann'), $this->member(2, 'Erika', 'Musterfrau'), $this->member(3, 'Otto', 'Normal')];
+        $photos = [1 => ['hash' => 'h1', 'inAddressBook' => true], 2 => ['hash' => 'h2', 'inAddressBook' => false]];
+        $build = fn (array $fields, array $photos) => array_column(
+            (new ClubCards(SourceL10n::fromAppLanguage('de')))->build($this->club($fields), $members, [], $photos, $loader),
+            null,
+            'uid'
+        );
+
+        $without = $build([], $photos);
+        $with = $build(['photo'], $photos);
+        $this->assertSame([], $loaded, 'listing the cards loads no picture');
+
+        $max = 'verein-club-7-member-1';
+        $this->assertIsString($without[$max]['data'], 'club field off: no photo');
+        $this->assertNotSame($without[$max]['etag'], $with[$max]['etag'], 'the ETag changes when the photo appears');
+        $this->assertSame(array_keys($without), array_keys($with), 'UIDs stay');
+        $this->assertSame($without['verein-club-7-member-2'], $with['verein-club-7-member-2'], 'not released: unchanged');
+        $this->assertSame($without['verein-club-7-member-3'], $with['verein-club-7-member-3'], 'no photo: unchanged');
+
+        $data = ($with[$max]['data'])();
+        $this->assertSame([1], $loaded);
+        $card = $this->parse(['data' => $data]);
+        $this->assertSame($jpeg, $card->PHOTO->getValue());
+        $this->assertSame('JPEG', (string)$card->PHOTO['TYPE']);
+        $this->assertSame($data, ($with[$max]['data'])(), 'running it again gives the same card (one PHOTO)');
+
+        $replaced = $build(['photo'], [1 => ['hash' => 'h1-new', 'inAddressBook' => true]] + $photos);
+        $this->assertNotSame($with[$max]['etag'], $replaced[$max]['etag'], 'a new photo changes the ETag');
+        $this->assertSame($with[$max]['etag'], $build(['photo'], $photos)[$max]['etag'], 'the same data gives the same ETag');
+    }
+
+    public function testAMissingPhotoGivesACardWithoutPhoto(): void {
+        $cards = (new ClubCards(SourceL10n::fromAppLanguage('de')))->build(
+            $this->club(['photo']),
+            [$this->member(1, 'Max', 'Mustermann')],
+            [],
+            [1 => ['hash' => 'h1', 'inAddressBook' => true]],
+            fn () => null
+        );
+        $card = $this->parse(['data' => ($cards[0]['data'])()]);
+        $this->assertNull($card->PHOTO);
+    }
 }

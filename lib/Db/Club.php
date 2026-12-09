@@ -73,7 +73,7 @@ class Club extends Entity implements JsonSerializable {
     }
 
     /** Optional fields the club address book may show in addition to name, email and phone. */
-    public const ADDRESS_BOOK_OPTIONAL_FIELDS = ['address', 'birthDate'];
+    public const ADDRESS_BOOK_OPTIONAL_FIELDS = ['address', 'birthDate', 'photo'];
 
     /** @return string[] Nextcloud group ids whose members see the club address book (empty = nobody) */
     public function getAddressBookGroupsArray(): array {

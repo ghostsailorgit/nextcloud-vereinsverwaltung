@@ -565,4 +565,24 @@ class MemberServiceTest extends TestCase {
         $this->expectExceptionMessage('„Kassenwart“ ist keines der Ämter des Vereins');
         $normalise->invoke($service, 1, ['office' => 'Kassenwart']);
     }
+
+    /** #69: the photo goes with the membership, and with anonymizing in every club */
+    public function testRemovingAndAnonymizingDeleteThePhotos(): void {
+        $photos = $this->createMock(\OCA\Verein\Db\MemberPhotoMapper::class);
+        $service = new MemberService($this->members, $this->memberships, $this->fees, $this->clubs, $this->userManager, $this->feeRates, l10n: SourceL10n::fromAppLanguage('de'), photos: $photos);
+        $member = $this->person(8);
+        $member->setMembership($this->membership(8, 1));
+        $this->members->method('findInClub')->willReturn($member);
+        $this->members->method('find')->willReturn($member);
+        $this->members->method('update')->willReturnArgument(0);
+        $left = $this->membership(8, 2);
+        $left->setLeaveDate('2024-01-01');
+        $this->memberships->method('findByMember')->willReturn([$left]);
+
+        $photos->expects($this->once())->method('deleteByMemberAndClub')->with(8, 1);
+        $photos->expects($this->once())->method('deleteByMember')->with(8);
+
+        $service->remove(1, 8);
+        $service->anonymize(8);
+    }
 }
