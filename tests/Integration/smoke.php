@@ -296,6 +296,34 @@ if ($mode === 'addressbook') {
         'phone, email and address appear right after the change');
     check($after['Lea CI Spät']['etag'] !== $before['Lea CI Spät']['etag'] && $after['Jördis CI Müller']['etag'] === $before['Jördis CI Müller']['etag'],
         'only the changed card gets a new ETag');
+
+    // #69: a photo shows only with the club's field and the member's release; real TEXT column on every database
+    $photos = svc(\OCA\Verein\Service\MemberPhotoService::class);
+    $leaId = null;
+    foreach ($members->findAll($club->getId()) as $m) {
+        if ($m->getName() === 'CI Spät') {
+            $leaId = $m->getId();
+        }
+    }
+    $img = imagecreatetruecolor(800, 600);
+    imagefill($img, 0, 0, imagecolorallocate($img, 20, 120, 200));
+    ob_start();
+    imagejpeg($img);
+    $meta = $photos->store($club->getId(), $leaId, (string)ob_get_clean());
+    check(getimagesizefromstring($photos->image($club->getId(), $leaId)['data'])[0] === 512 && getimagesizefromstring($photos->image($club->getId(), $leaId, true)['data'])[0] === 64,
+        'photo stored reduced to 512 px with a 64 px thumbnail');
+    check($byName()['Lea CI Spät']['vcard']->PHOTO === null, 'no PHOTO before the release');
+    $photos->setInAddressBook($club->getId(), $leaId, true);
+    check($byName()['Lea CI Spät']['vcard']->PHOTO === null, 'no PHOTO while the club has not switched photos on');
+    $clubs->update($club->getId(), ['name' => $club->getName(), 'street' => $club->getStreet(), 'postalCode' => $club->getPostalCode(),
+        'city' => $club->getCity(), 'calendarGroups' => $club->getCalendarGroupsArray(), 'addressBookGroups' => 'ci-adressbuch', 'addressBookFields' => 'address,birthDate,photo']);
+    $withPhoto = $byName();
+    check($withPhoto['Lea CI Spät']['vcard']->PHOTO !== null && sha1($withPhoto['Lea CI Spät']['vcard']->PHOTO->getValue()) === $meta['hash']
+        && $withPhoto['Lea CI Spät']['etag'] !== $after['Lea CI Spät']['etag'] && $withPhoto['Jördis CI Müller']['vcard']->PHOTO === null,
+        'PHOTO on the released card only, with a new ETag');
+    check(isset(svc(\OCA\Verein\Db\MemberPhotoMapper::class)->metaByClub($club->getId())[$leaId]), 'photo listed for the club');
+    $photos->delete($club->getId(), $leaId);
+    check($byName()['Lea CI Spät']['vcard']->PHOTO === null, 'removing the photo removes PHOTO');
     exit(0);
 }
 if ($mode === 'verify') {

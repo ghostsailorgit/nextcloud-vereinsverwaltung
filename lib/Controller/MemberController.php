@@ -53,7 +53,8 @@ class MemberController extends Controller {
         private ?ClubGroupService $clubGroups = null,
         private ?WelcomeMailService $welcomeMail = null,
         private ?CustomFieldService $customFields = null,
-        private ?\OCA\Verein\Service\MemberScope $scope = null
+        private ?\OCA\Verein\Service\MemberScope $scope = null,
+        private ?\OCA\Verein\Service\MemberPhotoService $photos = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         parent::__construct($AppName, $request);
@@ -74,6 +75,9 @@ class MemberController extends Controller {
 
     /** @var array{visible: int[]|null, editable: int[]|null}|null */
     private ?array $customAccess = null;
+
+    /** @var array<int, array{hash: string, inAddressBook: bool}>|null photos of the whole club, loaded once for the list */
+    private ?array $photoMeta = null;
 
     /**
      * Which own fields the user sees and may change (sections with their own roles, CustomFieldService::access()).
@@ -232,6 +236,8 @@ class MemberController extends Controller {
             $custom = $this->customFields?->valuesForClub($this->clubId(), $this->customAccess()['visible']) ?? [];
             // whom the user may edit, where that is fewer than they see (member permissions limited to some groups)
             $editable = $this->scope?->memberIds($this->clubId(), 'verein.member.manage');
+            // hash and release only, no image data (#69)
+            $this->photoMeta = $this->photos?->metaForClub($this->clubId()) ?? [];
             return new JSONResponse([
                 'status' => 'ok',
                 'members' => array_map(fn ($m) => $this->present($m, $custom[$m->getId()] ?? [], false) + [
@@ -755,6 +761,9 @@ class MemberController extends Controller {
         $data = $member->jsonSerialize();
         // send it back as If-Match to make sure nobody changed the member in between (#68)
         $data['revision'] = $member->revision();
+        $data += MemberPhotoController::state($this->photoMeta !== null
+            ? ($this->photoMeta[$member->getId()] ?? null)
+            : $this->photos?->metaFor($this->clubId(), $member->getId()));
         // the club's own fields, field id => value (an object in JSON, also when empty)
         $data['custom'] = (object)($custom ?? $this->customFields?->valuesFor($this->clubId(), $member->getId(), $this->customAccess()['visible']) ?? []);
         // which fields the form shows read-only for this user (lockedFields()); computed per member only where cheap

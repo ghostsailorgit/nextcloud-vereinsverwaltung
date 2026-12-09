@@ -25,6 +25,10 @@ use Sabre\VObject\Component\VCard;
  * position if it is not plain "member", the office and the groups inside the club the person is in now.
  *
  * The output depends on the data only (no timestamps), so an ETag changes exactly when a card's content changes.
+ *
+ * Photo (#69): only with the optional field "photo" switched on for the club and the member's photo released for the
+ * address book. Its bytes are loaded only when a card's content is actually fetched (`data` is then a closure);
+ * listing the cards and their ETags uses the photo's hash, so a big club does not load every picture on each sync.
  */
 class ClubCards {
     private IL10N $l;
@@ -36,22 +40,41 @@ class ClubCards {
     /**
      * @param Member[] $members the club's members, loaded with their membership in this club
      * @param array<int, string[]> $groupNames member id => names of the groups inside the club they are in now
-     * @return list<array{name: string, uid: string, data: string, etag: string}> sorted by name
+     * @param array<int, array{hash: string, inAddressBook: bool}> $photos member id => photo meta (MemberPhotoMapper::metaByClub())
+     * @param (\Closure(int): ?string)|null $photoLoader member id => JPEG bytes of the photo in this club
+     * @return list<array{name: string, uid: string, data: string|\Closure(): string, etag: string}> sorted by name
      */
-    public function build(Club $club, array $members, array $groupNames = []): array {
+    public function build(Club $club, array $members, array $groupNames = [], array $photos = [], ?\Closure $photoLoader = null): array {
         $fields = $club->getAddressBookFieldList();
+        $withPhotos = in_array('photo', $fields, true) && $photoLoader !== null;
         $cards = [];
         foreach ($members as $member) {
             if ($member->isFormer() || $member->getDeactivated() || $member->getAnonymizedAt() !== null) {
                 continue;
             }
             $uid = 'verein-club-' . $club->getId() . '-member-' . $member->getId();
-            $data = $this->vcard($club, $member, $uid, $fields, $groupNames[$member->getId()] ?? [])->serialize();
+            $card = $this->vcard($club, $member, $uid, $fields, $groupNames[$member->getId()] ?? []);
+            $data = $card->serialize();
+            $etag = md5($data);
+            $photo = $photos[$member->getId()] ?? null;
+            if ($withPhotos && $photo !== null && $photo['inAddressBook'] && $photo['hash'] !== '') {
+                $etag = md5($data . '|photo:' . $photo['hash']);
+                $memberId = $member->getId();
+                $data = function () use ($card, $photoLoader, $memberId): string {
+                    // a copy: the closure may run once per request for the same card
+                    $withPhoto = clone $card;
+                    $jpeg = $photoLoader($memberId);
+                    if ($jpeg !== null && $jpeg !== '') {
+                        $withPhoto->add('PHOTO', $jpeg, ['ENCODING' => 'b', 'TYPE' => 'JPEG']);
+                    }
+                    return $withPhoto->serialize();
+                };
+            }
             $cards[] = [
                 'name' => $uid . '.vcf',
                 'uid' => $uid,
                 'data' => $data,
-                'etag' => '"' . md5($data) . '"',
+                'etag' => '"' . $etag . '"',
                 'sort' => mb_strtolower($member->getName() . ' ' . ($member->getFirstName() ?? '')) . ' ' . $member->getId(),
             ];
         }

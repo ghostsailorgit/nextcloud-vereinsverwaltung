@@ -93,7 +93,12 @@ const ACTIONS = {
   dunning_email: t('verein', 'reminders sent by email'),
   sepa_notice: t('verein', 'advance notice of the direct debit sent'),
   welcome_mail: t('verein', 'membership confirmation sent'),
-  welcome_pdf: t('verein', 'membership confirmation created as PDF')
+  welcome_pdf: t('verein', 'membership confirmation created as PDF'),
+  photo_add: t('verein', 'photo added'),
+  photo_replace: t('verein', 'photo replaced'),
+  photo_delete: t('verein', 'photo removed'),
+  photo_share: t('verein', 'photo released for the address book'),
+  photo_unshare: t('verein', 'photo release for the address book withdrawn')
 }
 
 const FIELDS = {

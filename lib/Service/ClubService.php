@@ -46,7 +46,8 @@ class ClubService {
         private ?\OCA\Verein\Db\CustomValueMapper $customValues = null,
         private ?\OCA\Verein\Db\CustomFieldMapper $customFields = null,
         private ?\OCA\Verein\Db\CustomSectionMapper $customSections = null,
-        private ?\OCA\Verein\Db\SepaRunMapper $sepaRuns = null
+        private ?\OCA\Verein\Db\SepaRunMapper $sepaRuns = null,
+        private ?\OCA\Verein\Db\MemberPhotoMapper $photos = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -141,6 +142,7 @@ class ClubService {
         $this->fees?->deleteByClub($id);
         $this->groupPeriods?->deleteByClub($id);
         $this->customValues?->deleteByClub($id);
+        $this->photos?->deleteByClub($id);
         $this->customFields?->deleteByClub($id);
         $this->customSections?->deleteByClub($id);
         $this->groups?->deleteByClub($id);

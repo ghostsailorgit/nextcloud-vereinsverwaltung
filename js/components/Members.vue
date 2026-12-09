@@ -81,6 +81,32 @@
           :placeholder="t('verein', 'Select…')"
         />
 
+        <!-- #69: changed right away, not with "Save"; a new member gets a photo after saving -->
+        <div v-if="editingId" class="photo-field">
+          <img v-if="formData.photo" :src="photoUrl(formData, false)" class="photo-preview" :alt="t('verein', 'Photo')">
+          <div class="photo-controls">
+            <div class="photo-buttons">
+              <NcButton variant="secondary" :disabled="photoBusy" @click="photoInput?.click()">
+                {{ formData.photo ? t('verein', 'Replace photo') : t('verein', 'Upload photo') }}
+              </NcButton>
+              <NcButton v-if="formData.photo" variant="tertiary" :disabled="photoBusy" @click="removePhoto">
+                {{ t('verein', 'Remove photo') }}
+              </NcButton>
+              <input ref="photoInput" type="file" accept="image/jpeg,image/png" class="hidden-visually" @change="uploadPhoto">
+            </div>
+            <NcCheckboxRadioSwitch
+              type="checkbox"
+              :model-value="!!formData.photoInAddressBook"
+              :disabled="!formData.photo || photoBusy"
+              @update:model-value="setPhotoInAddressBook"
+            >
+              {{ t('verein', 'Show the photo in the address book') }}
+            </NcCheckboxRadioSwitch>
+            <small class="hint">{{ t('verein', 'JPEG or PNG up to 5 MB, stored reduced to 512 pixels without location or camera data. Photo changes are saved right away.') }}</small>
+            <small v-if="formData.photoInAddressBook && !clubShowsPhotos" class="hint">{{ t('verein', 'The address book shows photos only once the club switches them on in the club settings.') }}</small>
+          </div>
+        </div>
+
         <h3 class="form-subheader">{{ t('verein', 'Address') }}</h3>
         <NcTextField
           :model-value="formData.street"
@@ -406,6 +432,7 @@
         <table class="members-table sticky-actions">
           <thead>
             <tr>
+              <th v-if="anyPhoto" class="photo-col"><span class="hidden-visually">{{ t('verein', 'Photo') }}</span></th>
               <th :aria-sort="ariaSort('number')"><button type="button" class="sort-header" @click="setSort('number')">{{ t('verein', '#') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('number') }}</span></button></th>
               <th :aria-sort="ariaSort('name')"><button type="button" class="sort-header" @click="setSort('name')">{{ t('verein', 'Name') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('name') }}</span></button></th>
               <th :aria-sort="ariaSort('email')"><button type="button" class="sort-header" @click="setSort('email')">{{ t('verein', 'Email') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('email') }}</span></button></th>
@@ -422,6 +449,9 @@
           </thead>
           <tbody>
             <tr v-for="member in filteredMembers" :key="member.id" :class="{ editing: editingId === member.id }">
+              <td v-if="anyPhoto" class="photo-col">
+                <img v-if="member.photo" :src="photoUrl(member, true)" class="photo-thumb" alt="" loading="lazy">
+              </td>
               <td>{{ member.memberNumber || member.id }}</td>
               <td>{{ displayName(member) }}</td>
               <td>{{ member.email }}</td>
@@ -540,10 +570,11 @@ import { formatMoney, formatDate } from '../format'
 import { hasAgeTiers, intervalLabel } from '../feeRates'
 import { formatFieldValue, customValues, valueList, fieldFilterOptions, matchesFieldFilter } from '../customFields'
 import { absoluteUrl } from '../absoluteUrl'
-import { currentClub, can } from '../store/club'
+import { currentClub, can, clubState } from '../store/club'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcSelectUsers from '@nextcloud/vue/components/NcSelectUsers'
@@ -593,6 +624,7 @@ export default {
     NcActionButton,
     NcActions,
     NcButton,
+    NcCheckboxRadioSwitch,
     NcTextField,
     NcSelect,
     NcSelectUsers,
@@ -979,6 +1011,47 @@ export default {
       })
     }
 
+    // #69: member photos, one per club; the address carries the photo's hash so the browser may keep it
+    const anyPhoto = computed(() => members.value.some(m => m.photo))
+    const clubShowsPhotos = computed(() => (currentClub.value?.addressBookFields || []).includes('photo'))
+    const photoUrl = (member, thumb) => absoluteUrl(`/apps/verein/members/${member.id}/photo`)
+      + `?clubId=${clubState.currentId}&v=${member.photo}` + (thumb ? '&size=thumb' : '')
+    const photoInput = ref(null)
+    const photoBusy = ref(false)
+    const applyPhoto = (memberId, state) => {
+      if (editingId.value === memberId) Object.assign(formData, state)
+      const listed = members.value.find(m => m.id === memberId)
+      if (listed) Object.assign(listed, state)
+    }
+    const photoRequest = async (request, success) => {
+      const memberId = editingId.value
+      photoBusy.value = true
+      try {
+        const response = await request(memberId)
+        applyPhoto(memberId, response.data.data)
+        if (success) showSuccess(success)
+      } catch (error) {
+        showError(extractErrorMessage(error, t('verein', 'The photo could not be saved')))
+      } finally {
+        photoBusy.value = false
+      }
+    }
+    const uploadPhoto = async (event) => {
+      const file = event.target.files?.[0]
+      event.target.value = ''
+      if (!file) return
+      const data = new FormData()
+      data.append('photo', file)
+      await photoRequest(id => api.post(`members/${id}/photo`, data), t('verein', 'Photo saved'))
+    }
+    const removePhoto = async () => {
+      if (!(await confirmAction(t('verein', 'Remove photo'), t('verein', 'Remove the photo of this member? It also disappears from the address book at the next sync.'), { labelConfirm: t('verein', 'Remove'), severity: 'error' }))) return
+      await photoRequest(id => api.delete(`members/${id}/photo`), t('verein', 'Photo removed'))
+    }
+    const setPhotoInAddressBook = async (on) => {
+      await photoRequest(id => api.put(`members/${id}/photo/address-book`, { inAddressBook: on ? 1 : 0 }), null)
+    }
+
     // "Mustermann, Max" (#70): easier to scan in a long list than "Mr Max Mustermann"
     const displayName = (member) => member.firstName ? member.name + ', ' + member.firstName : member.name
 
@@ -988,7 +1061,7 @@ export default {
       alertErrors.value = []
       try {
         // the own fields go as JSON: the API sends form fields, an object would arrive as "[object Object]"
-        const { custom, lockedFields: _locked, revision, ...fields } = formData
+        const { custom, lockedFields: _locked, revision, photo: _photo, photoInAddressBook: _photoShared, ...fields } = formData
         // only the fields the user may change (the server ignores the others anyway)
         const editable = Object.fromEntries(Object.entries(custom || {}).filter(([id]) => customFields.value.some(f => String(f.id) === id && f.editable)))
         const payload = { ...fields, customFields: JSON.stringify(editable) }
@@ -1204,6 +1277,14 @@ export default {
       filteredMembers,
       setSort,
       ariaSort,
+      anyPhoto,
+      clubShowsPhotos,
+      photoUrl,
+      photoInput,
+      photoBusy,
+      uploadPhoto,
+      removePhoto,
+      setPhotoInAddressBook,
       sortIndicator,
       customFields,
       customListFields,
@@ -1509,6 +1590,11 @@ export default {
       color: var(--color-text);
     }
 
+    .photo-col {
+      width: 40px;
+      padding: 4px 6px;
+    }
+
     /* a heading that sorts (#70): looks like the heading, not like a button */
     .sort-header {
       all: unset;
@@ -1523,6 +1609,18 @@ export default {
   }
 
   tbody {
+    td.photo-col {
+      padding: 4px 6px;
+    }
+
+    .photo-thumb {
+      display: block;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
     tr {
       border-bottom: 1px solid var(--color-border);
       transition: background 0.2s;
@@ -1627,5 +1725,32 @@ export default {
   text-align: center;
   color: var(--color-text-secondary);
   padding: 40px 20px;
+}
+.photo-field {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin: 8px 0;
+
+  .photo-preview {
+    width: 128px;
+    height: 128px;
+    border-radius: var(--border-radius-large);
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .photo-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .photo-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 }
 </style>

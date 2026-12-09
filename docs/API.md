@@ -74,6 +74,15 @@ Alle Adressen liegen unter `/index.php/apps/verein`. Anfragen brauchen eine ange
 | POST | `/members/import/preview` | `verein.member.manage` |
 | POST | `/members/import` | `verein.member.manage` |
 
+## Mitgliedsfotos
+
+| Methode | Pfad | Erforderliches Recht |
+|---|---|---|
+| GET | `/members/{id}/photo` | `verein.member.view` |
+| POST | `/members/{id}/photo` | `verein.member.manage` |
+| DELETE | `/members/{id}/photo` | `verein.member.manage` |
+| PUT | `/members/{id}/photo/address-book` | `verein.member.manage` |
+
 ## Beiträge (Finanzen)
 
 | Methode | Pfad | Erforderliches Recht |

@@ -45,6 +45,7 @@ function generateApiDocs(string $root): string {
     $titles = [
         'club' => 'Vereine, Bankkonten, Beitragskategorien',
         'member' => 'Mitglieder',
+        'memberPhoto' => 'Mitgliedsfotos',
         'memberImport' => 'Mitgliederimport (CSV)',
         'finance' => 'Beiträge (Finanzen)',
         'feeRun' => 'Beitragslauf',

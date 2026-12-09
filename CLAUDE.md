@@ -131,7 +131,9 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     name, failures only logged) is the only use of DAV internals for the calendar.
     **Address book, same principle:** `lib/Contacts/ClubAddressBookProvider` gives users in a club's address book groups
     (`Club::getAddressBookGroupsArray()`, empty = nobody) a read-only address book of the active members, computed live by
-    `ClubCards` (all the logic, unit-tested; vCard 3.0, no timestamps so the ETag only changes with the content). There is no
+    `ClubCards` (all the logic, unit-tested; vCard 3.0, no timestamps so the ETag only changes with the content). Member photos
+    (`verein_member_photos`, one per membership, `MemberPhotoService`, #69) go on a card only with the club field `photo` and the
+    member's release; a card with a photo has a closure as `data` (picture loaded only when fetched) and an ETag from its photo hash. There is no
     OCP API for app address books over CardDAV, so it implements the DAV app's `OCA\DAV\CardDAV\Integration\IAddressBookProvider`
     (registered in `appinfo/info.xml` under `<sabre><address-book-plugins>`, which the DAV app only reads for apps of `<types><dav/></types>` - `AppInfoTest`) - a deliberate exception to rule 14: every provider
     method catches everything and logs, so a failure never breaks a user's other address books. Those DAV/Sabre classes are not
