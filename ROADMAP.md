@@ -1,6 +1,6 @@
 # Planung
 
-Stand: Version 1.26.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
+Stand: Version 1.26.1. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
 
 ## Fertig
 
@@ -22,6 +22,7 @@ Stand: Version 1.26.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 | Übersetzungen | Englisch nach festem Glossar (per Test geprüft), Deutsch mitgeliefert (durchgehend „du“, auch in den Mahnschreiben); Oberfläche, Meldungen und Dokumente übersetzbar; Datum und Beträge nach Spracheinstellung; PDFs mit Unicode-Schrift; Briefe in der Sprache der Instanz, sonst in der des Erstellers |
 | Installation | Release-Archiv ohne Kommandozeile installierbar (entpacken, hochladen, aktivieren), keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron nötig; in der CI aus dem Archiv in eine frische Nextcloud installiert und getestet |
 | Oberfläche | Jede Seite in Englisch und Deutsch von Handy- bis Monitorbreite durchgeklickt; Listen einzeilig mit Aktionsmenü, Formulare auf Knopfdruck, Bestätigungen für Löschen in Rot |
+| Unterstützung | Spenden über [GitHub Sponsors](https://github.com/sponsors/ghostsailorgit), verlinkt im App Store, im Repository und in der README |
 | Lizenz | SPDX-Kopf in jeder Datei, REUSE-konform (per CI geprüft), Urheber des Ursprungsprojekts in `AUTHORS.md` |
 
 ## Als Nächstes

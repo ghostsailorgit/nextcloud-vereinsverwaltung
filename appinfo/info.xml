@@ -42,7 +42,7 @@ No extra PHP extensions, tools or system cron are needed. **Please** check the f
 - **Datenschutz:** Änderungsprotokoll ohne personenbezogene Daten im Klartext, Datenauskunft, Anonymisieren, tägliche Sicherung mit Wiederherstellung.
 
 Es werden keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron benötigt. **Bitte** die erste SEPA-Datei vor dem ersten echten Einzug mit dem Prüfwerkzeug der eigenen Bank kontrollieren.]]></description>
-    <version>1.26.0</version>
+    <version>1.26.1</version>
     <licence>agpl</licence>
     <author>Vereinsverwaltung</author>
     <namespace>Verein</namespace>
@@ -65,6 +65,7 @@ Es werden keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron ben�
     <screenshot>https://raw.githubusercontent.com/ghostsailorgit/nextcloud-vereinsverwaltung/master/docs/screenshots/3-member-form.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/ghostsailorgit/nextcloud-vereinsverwaltung/master/docs/screenshots/4-finances.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/ghostsailorgit/nextcloud-vereinsverwaltung/master/docs/screenshots/5-sepa.png</screenshot>
+    <donation title="Support on GitHub Sponsors" type="other">https://github.com/sponsors/ghostsailorgit</donation>
     <dependencies>
         <php min-version="8.2" max-version="8.5"/>
         <nextcloud min-version="33" max-version="35"/>
