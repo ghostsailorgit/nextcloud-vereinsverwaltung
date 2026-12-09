@@ -11,6 +11,9 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 - **Nur das Austrittsdatum per API setzen** ([#68](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/68)): `PUT /members/{id}/leave-date` mit `leaveDate` ändert allein das Austrittsdatum, z. B. für ein Werkzeug, das Kündigungen verarbeitet. Alle anderen Daten bleiben, niemand wird gelöscht oder deaktiviert; es gelten dieselben Rechte wie im Formular, die Änderung steht im Protokoll.
 - **Schutz vor gleichzeitigen Änderungen** ([#68](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/68)): Jedes Mitglied hat eine Revision (`ETag` bzw. Feld `revision`). Wer sie beim Ändern als `If-Match` mitschickt, bekommt 412 statt eine Änderung von jemand anderem zu überschreiben. Das Mitgliederformular nutzt das selbst: Hat jemand das Mitglied geändert, während das Formular offen war, wird nicht mehr still überschrieben, sondern um Neuladen gebeten.
 
+### 🔒 Sicherheit
+- **JavaScript-Abhängigkeiten:** `dompurify` (indirekt über die Nextcloud-Bibliotheken) auf 3.5.1 angehoben, ohne die bekannte Schwachstelle beim Bereinigen von Vorlagen-Ausdrücken.
+
 ---
 
 ## [1.24.0] - 2026-12-02
