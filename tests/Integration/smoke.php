@@ -113,6 +113,20 @@ if ($mode === 'run') {
     check($groups->list($clubId) === [], 'group deleted');
 
     $members->update($clubId, $late->getId(), ['name' => 'CI Spät', 'firstName' => 'Lea', 'joinDate' => '2025-10-15', 'birthDate' => '1990-05-05', 'gender' => 'W', 'role' => 'member']);
+    // #68: only the leave date, checked against the revision of a fresh read (the row locks are real SQL on every database)
+    $read = $members->find($clubId, $late->getId());
+    check($read->revision() === $members->find($clubId, $late->getId())->revision(), 'two reads give the same revision');
+    $members->setLeaveDate($clubId, $late->getId(), '2099-12-31', false, $read->revision());
+    $after = $members->find($clubId, $late->getId());
+    check(str_starts_with((string)$after->getLeaveDate(), '2099-12-31') && $after->getBirthDate() !== null && $after->getGender() === 'W', 'leave date set alone, the rest kept');
+    try {
+        $members->setLeaveDate($clubId, $late->getId(), '2099-11-30', false, $read->revision());
+        check(false, 'an outdated revision was accepted');
+    } catch (\OCA\Verein\Exception\ConflictException $e) {
+        check(str_starts_with((string)$members->find($clubId, $late->getId())->getLeaveDate(), '2099-12-31'), 'an outdated revision is refused (412) and nothing changes');
+    }
+    $members->setLeaveDate($clubId, $late->getId(), null, false, $after->revision());
+    check($members->find($clubId, $late->getId())->getLeaveDate() === null, 'leave date cleared again');
     $xml = svc(\OCA\Verein\Service\AssociationReportService::class)->xml($clubId, '2026-01-01', '123', 'Kai', '59');
     check(str_contains($xml, '<Jahrgang>1990</Jahrgang>') && str_contains($xml, '<AnzahlW>1</AnzahlW>'), 'gender stored and counted in the association report');
 
@@ -174,6 +188,7 @@ if ($mode === 'run') {
         'backup' => $backup['name'],
         'counts' => svc(BackupService::class)->currentCounts(),
         'deleteMember' => $byName['CI Jung']->getId(),
+        'leaveMember' => $late->getId(),
     ]));
     echo "state written\n";
     exit(0);

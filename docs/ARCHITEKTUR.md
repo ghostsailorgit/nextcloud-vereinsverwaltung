@@ -59,6 +59,15 @@ Jeder Endpunkt ist mit `#[RequirePermission('verein.…')]` geschützt; ein Test
 vergessen wird. Rechte: `verein.member.view/manage`, `verein.finance.read/write/delete/export`,
 `verein.member.bank` (Bankdaten und Mandat für Abteilungsleitungen), `verein.sepa.export`, `verein.role.manage`, `verein.club.manage`, `verein.audit.view`, `verein.backup.restore` (Sicherungen; wirkt nur bei genau einem Verein und zusammen mit `verein.role.manage`, sonst nur Nextcloud-Administratoren, siehe `BackupAccess`).
 
+## Gleichzeitige Änderungen an Mitgliedern
+Jedes Mitglied hat eine Revision (`Member::revision()`, ein Fingerabdruck aller gespeicherten Felder der Person und der
+Mitgliedschaft in diesem Verein, ohne berechnete Werte wie das Alter und ohne die eigenen Felder). Die Mitglieder-JSON
+enthält sie als `revision`, `GET /members/{id}` zusätzlich als `ETag`. Schickt ein Client sie beim Ändern als `If-Match`
+mit, sperrt `MemberService` Person und Mitgliedschaft (No-op-UPDATE wie beim Beitragslauf), vergleicht und schreibt in
+einer Transaktion; passt sie nicht mehr, kommt 412 und nichts wird geschrieben. Das Mitgliederformular schickt sie immer
+mit. Für Werkzeuge, die nur Kündigungen verarbeiten, ändert `PUT /members/{id}/leave-date` allein das Austrittsdatum
+(#68) mit denselben Sperrregeln wie das Formular (bei verknüpftem Konto nur mit „Rollen verwalten“).
+
 ## Mitglieder deaktivieren
 Ein Mitglied lässt sich in einem Verein deaktivieren, statt es zu löschen (Reiter „Mitglieder“, Recht „Rollen verwalten“).
 Das gilt für die Mitgliedschaft in diesem Verein, nicht für die Person in allen Vereinen. Ein deaktiviertes Mitglied

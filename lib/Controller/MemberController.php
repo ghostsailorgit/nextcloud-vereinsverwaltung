@@ -363,10 +363,10 @@ class MemberController extends Controller {
         try {
             $member = $this->memberService->find($this->clubId(), $id);
             $this->checkScope($id);
-            return new JSONResponse([
+            return $this->withRevision(new JSONResponse([
                 'status' => 'ok',
                 'data' => $this->present($member)
-            ]);
+            ]), $member);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -529,15 +529,72 @@ class MemberController extends Controller {
 
             $custom = $this->readCustomFields(false);
             $this->checkPayerScope($data);
-            $member = $this->memberService->update($this->clubId(), (int)$id, $data);
+            $member = $this->memberService->update($this->clubId(), (int)$id, $data, $this->ifMatch());
             $this->customFields?->saveValues($this->clubId(), $member->getId(), $custom);
-            return new JSONResponse([
+            // read back, so the revision is the one the next GET reports
+            $member = $this->memberService->find($this->clubId(), (int)$id);
+            return $this->withRevision(new JSONResponse([
                 'status' => 'ok',
                 'data' => $this->present($member)
-            ]);
+            ]), $member);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
+    }
+
+    /**
+     * Sets only the leave date of the membership in this club (#68), for tools that process resignations: nothing
+     * else of the person or membership changes, unlike PUT /members/{id}, which replaces every field. Body:
+     * `leaveDate` (YYYY-MM-DD, required; empty = no leave date), optionally `leaveUnknown` (only with an empty date).
+     * Same rules as the member form: verein.member.manage for this member, and with a linked account
+     * verein.role.manage too (the leave date ends automatic rights, lockedFields()). An If-Match header with the
+     * member's revision (ETag of GET /members/{id}) makes it fail with 412 if the member changed in between.
+     *
+     * Deliberately no @NoCSRFRequired: it changes data (RoutePermissionsTest).
+     *
+     * @NoAdminRequired
+     */
+    #[RequirePermission('verein.member.manage')]
+    public function setLeaveDate($id) {
+        try {
+            $this->checkScope((int)$id, 'verein.member.manage');
+            $current = $this->memberService->find($this->clubId(), (int)$id);
+            $raw = $this->request->getParam('leaveDate');
+            if ($raw === null || !is_scalar($raw)) {
+                throw new \OCA\Verein\Exception\ValidationException($this->l->t('leaveDate is required'));
+            }
+            if (in_array('leaveDate', $this->lockedFields($current), true)) {
+                throw new \OCA\Verein\Exception\PermissionDeniedException($this->l->t('The member is linked to an account, so only someone allowed to manage roles can change the date left'));
+            }
+            $date = trim((string)$raw);
+            $unknown = in_array($this->request->getParam('leaveUnknown', false), ['1', 1, 'true', true], true);
+            $this->memberService->setLeaveDate($this->clubId(), (int)$id, $date === '' ? null : $date, $unknown, $this->ifMatch());
+            $member = $this->memberService->find($this->clubId(), (int)$id);
+            return $this->withRevision(new JSONResponse(['status' => 'ok', 'data' => $this->present($member)]), $member);
+        } catch (\Throwable $e) {
+            return $this->errorResponse($e);
+        }
+    }
+
+    /**
+     * The revision the client expects (If-Match header, #68), null = none sent or "*" (no check). A quoted ETag
+     * and a weak one (W/"...") are accepted; of several values the first counts.
+     */
+    private function ifMatch(): ?string {
+        $header = trim((string)$this->request->getHeader('If-Match'));
+        if ($header === '' || $header === '*') {
+            return null;
+        }
+        $first = trim(explode(',', $header)[0]);
+        if (str_starts_with($first, 'W/')) {
+            $first = substr($first, 2);
+        }
+        return trim($first, '" ');
+    }
+
+    private function withRevision(JSONResponse $response, \OCA\Verein\Db\Member $member): JSONResponse {
+        $response->addHeader('ETag', '"' . $member->revision() . '"');
+        return $response;
     }
 
     /**
@@ -696,6 +753,8 @@ class MemberController extends Controller {
      */
     private function present($member, ?array $custom = null, bool $withLocks = true): array {
         $data = $member->jsonSerialize();
+        // send it back as If-Match to make sure nobody changed the member in between (#68)
+        $data['revision'] = $member->revision();
         // the club's own fields, field id => value (an object in JSON, also when empty)
         $data['custom'] = (object)($custom ?? $this->customFields?->valuesFor($this->clubId(), $member->getId(), $this->customAccess()['visible']) ?? []);
         // which fields the form shows read-only for this user (lockedFields()); computed per member only where cheap

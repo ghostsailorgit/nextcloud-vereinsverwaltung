@@ -1149,7 +1149,11 @@ OC.L10N.register(
         "Address book groups": "Adressbuch-Gruppen",
         "Address book fields": "Adressbuch-Felder",
         "Members %s": "Mitglieder %s",
-        "Unknown field for the club address book": "Unbekanntes Feld für das Vereins-Adressbuch"
+        "Unknown field for the club address book": "Unbekanntes Feld für das Vereins-Adressbuch",
+        "The date left must be a date in the form YYYY-MM-DD": "Das Austrittsdatum muss ein Datum im Format JJJJ-MM-TT sein",
+        "The member was changed by someone else in the meantime. Please reload and try again.": "Das Mitglied wurde inzwischen von jemand anderem geändert. Bitte neu laden und erneut versuchen.",
+        "leaveDate is required": "leaveDate fehlt",
+        "The member is linked to an account, so only someone allowed to manage roles can change the date left": "Das Mitglied ist mit einem Konto verknüpft, daher darf das Austrittsdatum nur ändern, wer Rollen verwalten darf"
     },
     "nplurals=2; plural=(n != 1);"
 );

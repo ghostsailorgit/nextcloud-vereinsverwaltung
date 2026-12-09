@@ -6,6 +6,7 @@
  */
 namespace OCA\Verein\Service;
 
+use OCA\Verein\Exception\ConflictException;
 use OCA\Verein\Exception\NotFoundException;
 use OCA\Verein\Exception\ValidationException;
 use OCA\Verein\Db\ClubMapper;
@@ -16,6 +17,7 @@ use OCA\Verein\Db\MemberMapper;
 use OCA\Verein\Db\Membership;
 use OCA\Verein\Db\MembershipMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCA\Verein\L10n\SourceL10n;
 use OCP\IL10N;
@@ -38,7 +40,8 @@ class MemberService {
         private FeeRateMapper $feeRates,
         private ?AuditLogService $auditLog = null,
         ?IL10N $l10n = null,
-        private ?\OCA\Verein\Db\ClubGroupMemberMapper $groupPeriods = null
+        private ?\OCA\Verein\Db\ClubGroupMemberMapper $groupPeriods = null,
+        private ?IDBConnection $db = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -177,8 +180,18 @@ class MemberService {
         return $member;
     }
 
-    public function update(int $clubId, int $id, array $data): Member {
-        $member = $this->find($clubId, $id);
+    /**
+     * Replaces the person's data and this club's membership with $data.
+     *
+     * @param string|null $expectedRevision Member::revision() the client last read (If-Match); null = no check
+     * @throws ConflictException if the member changed since then
+     */
+    public function update(int $clubId, int $id, array $data, ?string $expectedRevision = null): Member {
+        return $this->atomically(fn () => $this->doUpdate($clubId, $id, $data, $expectedRevision));
+    }
+
+    private function doUpdate(int $clubId, int $id, array $data, ?string $expectedRevision): Member {
+        $member = $this->lockAndCheck($clubId, $id, $expectedRevision);
         $this->checkMemberNumber($clubId, $data, $id);
         $data = $this->normaliseOffice($clubId, $data);
         $before = $member->jsonSerialize();
@@ -205,6 +218,83 @@ class MemberService {
         }
 
         return $member;
+    }
+
+    /**
+     * Sets only the leave date of the membership in this club (#68) - nothing else of the person or the membership
+     * changes, nobody is deleted or deactivated. A date wins over "date unknown" (as in the member form); no date
+     * clears it, with $leaveUnknown "left at an unknown date". Setting what is already stored changes nothing.
+     *
+     * @param string|null $leaveDate Y-m-d, or null for none
+     * @param string|null $expectedRevision see update()
+     * @throws ValidationException|ConflictException|NotFoundException
+     */
+    public function setLeaveDate(int $clubId, int $id, ?string $leaveDate, bool $leaveUnknown, ?string $expectedRevision = null): Member {
+        if ($leaveDate !== null) {
+            $leaveDate = trim($leaveDate);
+            if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $leaveDate, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+                throw new ValidationException($this->l->t('The date left must be a date in the form YYYY-MM-DD'));
+            }
+        }
+        return $this->atomically(function () use ($clubId, $id, $leaveDate, $leaveUnknown, $expectedRevision): Member {
+            $member = $this->lockAndCheck($clubId, $id, $expectedRevision);
+            $membership = $member->getMembership();
+            $join = substr((string)$membership->getJoinDate(), 0, 10);
+            if ($leaveDate !== null && $join !== '' && $leaveDate < $join) {
+                throw new ValidationException($this->l->t('The date left must not be before the date joined'));
+            }
+            $unknown = $leaveDate === null && $leaveUnknown;
+            if ($membership->getLeaveDate() === $leaveDate && (bool)$membership->getLeaveUnknown() === $unknown) {
+                return $member;
+            }
+            $before = $member->jsonSerialize();
+            $membership->setLeaveDate($leaveDate);
+            $membership->setLeaveUnknown($unknown);
+            $membership->setUpdatedAt(date('Y-m-d H:i:s'));
+            $member->setMembership($this->membershipMapper->update($membership));
+            $this->logMemberChange($clubId, $member, $before);
+            return $member;
+        });
+    }
+
+    /**
+     * Locks the person and the membership until the transaction ends, reads them and compares the revision the
+     * client expects, so nothing can change between the check and the write.
+     *
+     * @throws ConflictException|NotFoundException
+     */
+    private function lockAndCheck(int $clubId, int $id, ?string $expectedRevision): Member {
+        if ($this->db !== null) {
+            $this->membershipMapper->lockForUpdate($id, $clubId);
+            $this->mapper->lockForUpdate($id);
+        }
+        $member = $this->find($clubId, $id);
+        if ($expectedRevision !== null && !hash_equals($member->revision(), $expectedRevision)) {
+            throw new ConflictException($this->l->t('The member was changed by someone else in the meantime. Please reload and try again.'));
+        }
+        return $member;
+    }
+
+    /**
+     * Runs $work in one transaction (without a connection, e.g. in unit tests, just runs it).
+     *
+     * @template T
+     * @param callable(): T $work
+     * @return T
+     */
+    private function atomically(callable $work): mixed {
+        if ($this->db === null) {
+            return $work();
+        }
+        $this->db->beginTransaction();
+        try {
+            $result = $work();
+            $this->db->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     /**

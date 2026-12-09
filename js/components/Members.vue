@@ -406,17 +406,17 @@
         <table class="members-table sticky-actions">
           <thead>
             <tr>
-              <th>{{ t('verein', '#') }}</th>
-              <th>{{ t('verein', 'Name') }}</th>
-              <th>{{ t('verein', 'Email') }}</th>
-              <th>{{ t('verein', 'Phone') }}</th>
-              <th>{{ t('verein', 'City') }}</th>
-              <th>{{ t('verein', 'Account') }}</th>
-              <th>{{ t('verein', 'Age') }}</th>
-              <th>{{ t('verein', 'Member since') }}</th>
+              <th :aria-sort="ariaSort('number')"><button type="button" class="sort-header" @click="setSort('number')">{{ t('verein', '#') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('number') }}</span></button></th>
+              <th :aria-sort="ariaSort('name')"><button type="button" class="sort-header" @click="setSort('name')">{{ t('verein', 'Name') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('name') }}</span></button></th>
+              <th :aria-sort="ariaSort('email')"><button type="button" class="sort-header" @click="setSort('email')">{{ t('verein', 'Email') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('email') }}</span></button></th>
+              <th :aria-sort="ariaSort('phone')"><button type="button" class="sort-header" @click="setSort('phone')">{{ t('verein', 'Phone') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('phone') }}</span></button></th>
+              <th :aria-sort="ariaSort('city')"><button type="button" class="sort-header" @click="setSort('city')">{{ t('verein', 'City') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('city') }}</span></button></th>
+              <th :aria-sort="ariaSort('account')"><button type="button" class="sort-header" @click="setSort('account')">{{ t('verein', 'Account') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('account') }}</span></button></th>
+              <th :aria-sort="ariaSort('age')"><button type="button" class="sort-header" @click="setSort('age')">{{ t('verein', 'Age') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('age') }}</span></button></th>
+              <th :aria-sort="ariaSort('since')"><button type="button" class="sort-header" @click="setSort('since')">{{ t('verein', 'Member since') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('since') }}</span></button></th>
               <th v-if="groupOptions.length">{{ t('verein', 'Groups') }}</th>
               <th v-for="f in customListFields" :key="'cf' + f.id">{{ f.label }}</th>
-              <th>{{ t('verein', 'Position') }}</th>
+              <th :aria-sort="ariaSort('position')"><button type="button" class="sort-header" @click="setSort('position')">{{ t('verein', 'Position') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('position') }}</span></button></th>
               <th>{{ t('verein', 'Actions') }}</th>
             </tr>
           </thead>
@@ -535,8 +535,8 @@ import { confirmAction } from '../confirm'
 import { matchesMemberSearch } from '../memberSearch'
 import { showSuccess, showError, getFilePickerBuilder } from '@nextcloud/dialogs'
 import { extractErrorMessage } from '../errorMessage'
-import { t, n } from '@nextcloud/l10n'
-import { formatMoney, formatDate, salutationLabel } from '../format'
+import { t, n, getLanguage } from '@nextcloud/l10n'
+import { formatMoney, formatDate } from '../format'
 import { hasAgeTiers, intervalLabel } from '../feeRates'
 import { formatFieldValue, customValues, valueList, fieldFilterOptions, matchesFieldFilter } from '../customFields'
 import { absoluteUrl } from '../absoluteUrl'
@@ -917,13 +917,70 @@ export default {
       if (fieldFilterField.value && fieldFilterCondition.value) {
         list = list.filter(m => matchesFieldFilter(m, fieldFilterField.value, fieldFilterCondition.value, fieldFilterText.value))
       }
-      return list.filter(m => matchesMemberSearch(m, searchQuery.value))
+      return sortMembers(list.filter(m => matchesMemberSearch(m, searchQuery.value)))
     })
 
-    const displayName = (member) => {
-      const prefix = member.salutation ? salutationLabel(member.salutation) + ' ' : ''
-      return prefix + (member.firstName ? member.firstName + ' ' : '') + member.name
+    // #70: a click on a column heading sorts by it, a second click reverses; remembered in this browser
+    const SORT_STORAGE_KEY = 'verein.members.sort'
+    const sortColumns = {
+      number: m => m.memberNumber || String(m.id),
+      name: m => [m.name || '', m.firstName || ''],
+      email: m => m.email || '',
+      phone: m => m.phone || '',
+      city: m => m.city || '',
+      account: m => m.userDisplayName || m.userId || '',
+      age: m => m.age,
+      since: m => m.membershipYears,
+      position: m => roleLabel(m.role),
     }
+    const loadSort = () => {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(SORT_STORAGE_KEY) || 'null')
+        if (stored && sortColumns[stored.key] && (stored.dir === 1 || stored.dir === -1)) return stored
+      } catch (e) {
+        // nothing usable stored
+      }
+      return { key: 'name', dir: 1 }
+    }
+    const sort = ref(loadSort())
+    const setSort = (key) => {
+      sort.value = sort.value.key === key ? { key, dir: -sort.value.dir } : { key, dir: 1 }
+      try {
+        window.localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sort.value))
+      } catch (e) {
+        // storage not available: sorting still works until the page is reloaded
+      }
+    }
+    const ariaSort = (key) => sort.value.key === key ? (sort.value.dir === 1 ? 'ascending' : 'descending') : 'none'
+    const sortIndicator = (key) => sort.value.key === key ? (sort.value.dir === 1 ? ' ▲' : ' ▼') : ''
+    const collator = new Intl.Collator(getLanguage(), { numeric: true, sensitivity: 'base' })
+    const isEmpty = (v) => v === null || v === undefined || v === ''
+    const compareValues = (a, b) => {
+      if (Array.isArray(a)) {
+        for (let i = 0; i < a.length; i++) {
+          const c = compareValues(a[i], b[i])
+          if (c !== 0) return c
+        }
+        return 0
+      }
+      if (typeof a === 'number' && typeof b === 'number') return a - b
+      return collator.compare(String(a), String(b))
+    }
+    const sortMembers = (list) => {
+      const { key, dir } = sort.value
+      const value = sortColumns[key] || sortColumns.name
+      return [...list].sort((x, y) => {
+        const a = value(x)
+        const b = value(y)
+        // members without a value come last in either direction
+        if (isEmpty(a) !== isEmpty(b)) return isEmpty(a) ? 1 : -1
+        const c = isEmpty(a) ? 0 : compareValues(a, b) * dir
+        return c !== 0 ? c : (compareValues(sortColumns.name(x), sortColumns.name(y)) || x.id - y.id)
+      })
+    }
+
+    // "Mustermann, Max" (#70): easier to scan in a long list than "Mr Max Mustermann"
+    const displayName = (member) => member.firstName ? member.name + ', ' + member.firstName : member.name
 
     const saveMember = async () => {
       loading.value = true
@@ -931,7 +988,7 @@ export default {
       alertErrors.value = []
       try {
         // the own fields go as JSON: the API sends form fields, an object would arrive as "[object Object]"
-        const { custom, lockedFields: _locked, ...fields } = formData
+        const { custom, lockedFields: _locked, revision, ...fields } = formData
         // only the fields the user may change (the server ignores the others anyway)
         const editable = Object.fromEntries(Object.entries(custom || {}).filter(([id]) => customFields.value.some(f => String(f.id) === id && f.editable)))
         const payload = { ...fields, customFields: JSON.stringify(editable) }
@@ -943,7 +1000,8 @@ export default {
           payload.groupId = newMemberGroups.value[0].id
         }
         const response = editingId.value
-          ? await api.put(`members/${editingId.value}`, payload)
+          // refused (412) if someone else changed the member since the form was filled (#68)
+          ? await api.put(`members/${editingId.value}`, payload, revision ? { headers: { 'If-Match': `"${revision}"` } } : undefined)
           : await api.post('members', payload)
 
         if (response.data.status === 'error') {
@@ -1144,6 +1202,9 @@ export default {
       payerOptions,
       payerName,
       filteredMembers,
+      setSort,
+      ariaSort,
+      sortIndicator,
       customFields,
       customListFields,
       customGroups,
@@ -1446,6 +1507,18 @@ export default {
       text-align: left;
       font-weight: 600;
       color: var(--color-text);
+    }
+
+    /* a heading that sorts (#70): looks like the heading, not like a button */
+    .sort-header {
+      all: unset;
+      cursor: pointer;
+      white-space: nowrap;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-primary-element);
+        outline-offset: 2px;
+      }
     }
   }
 

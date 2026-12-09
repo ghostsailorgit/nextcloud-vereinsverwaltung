@@ -4,6 +4,18 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.25.0] - 2026-12-09
+
+### ✨ Neu
+- **Mitgliederliste sortieren** ([#70](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/70)): Ein Klick auf eine Spaltenüberschrift (Nr., Name, E-Mail, Telefon, Ort, Konto, Alter, Mitglied seit, Funktion) sortiert danach, ein zweiter Klick dreht die Richtung um. Der Browser merkt sich die Wahl. Ohne Wahl ist die Liste nach Nachname und Vorname sortiert statt in der Reihenfolge der Erfassung; Mitglieder ohne Wert stehen immer am Ende. Der Name steht jetzt als „Mustermann, Max“ ohne Anrede in der Liste.
+- **Nur das Austrittsdatum per API setzen** ([#68](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/68)): `PUT /members/{id}/leave-date` mit `leaveDate` ändert allein das Austrittsdatum, z. B. für ein Werkzeug, das Kündigungen verarbeitet. Alle anderen Daten bleiben, niemand wird gelöscht oder deaktiviert; es gelten dieselben Rechte wie im Formular, die Änderung steht im Protokoll.
+- **Schutz vor gleichzeitigen Änderungen** ([#68](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/68)): Jedes Mitglied hat eine Revision (`ETag` bzw. Feld `revision`). Wer sie beim Ändern als `If-Match` mitschickt, bekommt 412 statt eine Änderung von jemand anderem zu überschreiben. Das Mitgliederformular nutzt das selbst: Hat jemand das Mitglied geändert, während das Formular offen war, wird nicht mehr still überschrieben, sondern um Neuladen gebeten.
+
+### 🔒 Sicherheit
+- **JavaScript-Abhängigkeiten:** `dompurify` (indirekt über die Nextcloud-Bibliotheken) auf 3.5.1 angehoben, ohne die bekannte Schwachstelle beim Bereinigen von Vorlagen-Ausdrücken.
+
+---
+
 ## [1.24.0] - 2026-12-02
 
 ### ✨ Neu
