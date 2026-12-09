@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.26.1] - 2026-12-09
+
+### ✨ Neu
+- **Unterstützen** ([#70](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/70)): Wer die Weiterentwicklung unterstützen möchte, findet einen Spenden-Link zu GitHub Sponsors im App Store, im Repository („Sponsor“) und in der README. In der App selbst ändert sich nichts.
+
+---
+
 ## [1.26.0] - 2026-12-09
 
 ### ✨ Neu
