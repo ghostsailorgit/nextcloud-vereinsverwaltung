@@ -187,4 +187,12 @@ class MemberMapper extends QBMapper {
         }
         return $members;
     }
+    /** Locks the person row until the transaction ends (see MembershipMapper::lockForUpdate()). */
+    public function lockForUpdate(int $id): void {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('name', $qb->createFunction('name'))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+            ->executeStatement();
+    }
 }

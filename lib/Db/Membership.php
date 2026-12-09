@@ -147,4 +147,16 @@ class Membership extends Entity implements JsonSerializable {
         $leave = substr(trim((string)$this->leaveDate), 0, 10);
         return $leave !== '' && $leave < ($today ?? date('Y-m-d'));
     }
+
+    /** @return array<string, mixed> every stored column, for Member::revision() */
+    public function storedValues(): array {
+        $values = [];
+        foreach (get_object_vars($this) as $key => $value) {
+            if ($key[0] !== '_') {
+                $values[$key] = $value;
+            }
+        }
+        ksort($values);
+        return $values;
+    }
 }

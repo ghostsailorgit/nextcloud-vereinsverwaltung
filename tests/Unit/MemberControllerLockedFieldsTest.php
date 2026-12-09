@@ -200,4 +200,38 @@ class MemberControllerLockedFieldsTest extends TestCase {
         $this->assertSame('DE02120300000000202051', $this->seen['iban']);
         $this->assertSame('7', (string)$this->seen['feeRateId']);
     }
+
+    /** #68: the leave date alone, under the same lock as in the form */
+    public function testLeaveDateAloneNeedsRoleManagementWithALinkedAccount(): void {
+        $this->rights = [self::CLUB => ['verein.member.manage']];
+        $this->person([self::CLUB], 'linked-account');
+        $this->params = ['clubId' => (string)self::CLUB, 'leaveDate' => '2027-12-31'];
+        $this->memberService->expects($this->never())->method('setLeaveDate');
+
+        $this->assertSame(403, $this->controller->setLeaveDate(9)->getStatus());
+    }
+
+    public function testLeaveDateAloneIsPassedOnWithoutAnyOtherField(): void {
+        $this->rights = [self::CLUB => ['verein.member.manage']];
+        $this->person([self::CLUB]);
+        $this->params = ['clubId' => (string)self::CLUB, 'leaveDate' => ' 2027-12-31 ', 'city' => 'Anderswo'];
+        $this->memberService->expects($this->never())->method('update');
+        $this->memberService->expects($this->once())->method('setLeaveDate')
+            ->with(self::CLUB, 9, '2027-12-31', false, null)
+            ->willReturn($this->stored());
+
+        $response = $this->controller->setLeaveDate(9);
+
+        $this->assertSame(200, $response->getStatus());
+        $this->assertSame($this->stored()->revision(), $response->getData()['data']['revision']);
+    }
+
+    public function testLeaveDateMustBeSent(): void {
+        $this->rights = [self::CLUB => ['verein.member.manage']];
+        $this->person([self::CLUB]);
+        $this->params = ['clubId' => (string)self::CLUB];
+        $this->memberService->expects($this->never())->method('setLeaveDate');
+
+        $this->assertSame(400, $this->controller->setLeaveDate(9)->getStatus());
+    }
 }

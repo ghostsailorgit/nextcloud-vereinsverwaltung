@@ -67,7 +67,13 @@ function generateApiDocs(string $root): string {
         . "(oder Basic-Auth mit einem App-Passwort) und für schreibende Anfragen das CSRF-Token (`requesttoken`-Header). "
         . "Vereinsbezogene Endpunkte erwarten den Parameter `clubId`; das Recht wird für genau diesen Verein geprüft. "
         . "Fehler kommen als JSON `{\"status\":\"error\",\"message\":\"…\"}` mit dem passenden HTTP-Status "
-        . "(400 ungültige Eingabe, 403 fehlendes Recht, 404 nicht gefunden, 503 fehlende Server-Voraussetzung, 500 unerwarteter Fehler).\n";
+        . "(400 ungültige Eingabe, 403 fehlendes Recht, 404 nicht gefunden, 412 inzwischen geändert, 503 fehlende Server-Voraussetzung, 500 unerwarteter Fehler).\n\n"
+        . "**Mitglieder ändern:** `PUT /members/{id}` ersetzt alle Felder (nicht gesendete werden geleert bzw. auf den Standard gesetzt). "
+        . "Nur das Austrittsdatum ändert `PUT /members/{id}/leave-date` mit `leaveDate` (JJJJ-MM-TT, leer = kein Austrittsdatum; "
+        . "optional `leaveUnknown=1` bei leerem Datum); alles andere bleibt, es wird nichts gelöscht oder deaktiviert. "
+        . "`GET /members/{id}` liefert die Revision im `ETag`-Header (und als Feld `revision`); wer sie bei einer Änderung als "
+        . "`If-Match` mitschickt, bekommt 412, falls das Mitglied inzwischen geändert wurde, und es wird nichts geschrieben. "
+        . "Die eigenen Felder des Vereins zählen nicht zur Revision.\n";
 
     foreach ($groups as $controller => $rows) {
         $out .= "\n## " . ($titles[$controller] ?? ucfirst($controller)) . "\n\n"

@@ -76,4 +76,16 @@ class MembershipMapper extends QBMapper {
             ->where($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, IQueryBuilder::PARAM_INT)));
         return (int)$qb->executeQuery()->fetchOne();
     }
+    /**
+     * Locks the membership row until the transaction ends (a no-op UPDATE, SQLite has no FOR UPDATE), so a check of
+     * its revision and the following write cannot be interleaved with another update (#68).
+     */
+    public function lockForUpdate(int $memberId, int $clubId): void {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('role', $qb->createFunction('role'))
+            ->where($qb->expr()->eq('member_id', $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, IQueryBuilder::PARAM_INT)))
+            ->executeStatement();
+    }
 }

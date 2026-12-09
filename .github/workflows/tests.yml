@@ -152,6 +152,10 @@ jobs:
           A=admin:admin; U=ci-user:ci-user-password
           req 200 $A GET "/clubs"
           req 200 $A GET "/members?clubId=$CLUB"
+          LEAVER=$(php -r 'echo json_decode(file_get_contents("apps/verein/tests/Integration/smoke-state.json"), true)["leaveMember"];')
+          req 400 $A PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate=31.12.2099"
+          req 200 $A PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate="
+          req 403 $U PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate="
           req 200 $A GET "/audit-log?clubId=$CLUB"
           req 200 $A POST "/fee-run/preview" "clubId=$CLUB&year=2026&dueDate=2026-03-31&prorata=1"
           req 400 $A GET "/dunning/letters?clubId=$CLUB&feeIds=0&deadlineDays=14"

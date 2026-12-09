@@ -123,8 +123,8 @@ export const api = {
   post(endpoint, data, config) {
     return instance.post(endpoint, data, config)
   },
-  put(endpoint, data) {
-    return instance.put(endpoint, data)
+  put(endpoint, data, config) {
+    return instance.put(endpoint, data, config)
   },
   delete(endpoint) {
     return instance.delete(endpoint)

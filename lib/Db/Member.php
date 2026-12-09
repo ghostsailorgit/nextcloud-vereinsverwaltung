@@ -238,4 +238,21 @@ class Member extends Entity implements JsonSerializable {
             'createdAt' => $this->createdAt,
         ];
     }
+
+    /**
+     * A fingerprint of everything stored for this person and the loaded membership (#68): it changes with every
+     * change of a stored field and with nothing else (no computed values such as the age), so a client can send it
+     * back as If-Match and an update is refused when someone else changed the member in between.
+     * The club's own fields are not part of it.
+     */
+    public function revision(): string {
+        $person = [];
+        foreach (get_object_vars($this) as $key => $value) {
+            if ($key[0] !== '_' && $key !== 'membership') {
+                $person[$key] = $value;
+            }
+        }
+        ksort($person);
+        return sha1(json_encode([$person, $this->membership?->storedValues()]));
+    }
 }
