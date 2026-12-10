@@ -244,6 +244,18 @@ jobs:
           php occ verein:backup:restore "$BACKUP" --yes
           php apps/verein/tests/Integration/smoke.php verify
 
+      # A fresh installation creates the final schema in one go; an update runs each migration on its own (ALTER TABLE).
+      # Only the latter failed in issue #74, so run all migrations one by one on every database. Destroys the test data:
+      # keep this the last step.
+      - name: All migrations one by one (update path)
+        working-directory: server
+        run: |
+          php occ config:system:set debug --value=true --type=boolean
+          php apps/verein/tests/Integration/reset-tables.php reset
+          php occ migrations:migrate verein
+          php apps/verein/tests/Integration/reset-tables.php check
+          php apps/verein/tests/Integration/smoke.php run
+
       - name: Nextcloud log on failure
         if: failure()
         run: tail -n 60 server/data/nextcloud.log || true; tail -n 30 /tmp/php-server.log || true

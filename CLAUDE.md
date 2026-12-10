@@ -7,7 +7,8 @@ debit export, roles/permissions, calendar reminders and member self-service. For
 UI language is German, code and comments are English. Target: Nextcloud 33-35, PHP 8.2-8.5 (test instance: NC 34, PHP 8.5.10, MySQL 8.4), Vue 3.
 **CI** (`.github/workflows/tests.yml`): unit tests on PHP 8.2 and 8.5 against the **Nextcloud 33** OCP stubs (`composer.json` pins
 `nextcloud/ocp: dev-stable33` - an API newer than the oldest supported version fails there), an `integration` job that installs real
-Nextcloud 33/34/35 on SQLite/MySQL/MariaDB/PostgreSQL and runs `tests/Integration/smoke.php` + HTTP checks + an `occ` restore, and
+Nextcloud 33/34/35 on SQLite/MySQL/MariaDB/PostgreSQL and runs `tests/Integration/smoke.php` + HTTP checks + an `occ` restore + all migrations one by one (`tests/Integration/reset-tables.php`; a fresh install
+creates the final schema in one go and hides ALTER TABLE problems, #74), and
 `reuse lint`. Raise `info.xml` min/max only together with that matrix. Every new code file needs an SPDX header (see CONTRIBUTING.md).
 
 Read `docs/ARCHITEKTUR.md` for the data model and the decisions behind it. This file is what you
@@ -121,6 +122,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
    what is billed, so two runs at once cannot bill twice. Members whose leave date lies before the period start are skipped.
 9. `IQueryBuilder::execute()` no longer exists: use `executeStatement()` / `executeQuery()`.
 10. Schema changes are `lib/Migration/Version*` classes (the legacy `appinfo/database.xml` is NOT processed).
+   A column named like an SQL keyword (`period` in MariaDB) must be given in backticks (`'`period`'`), also in indexes:
+   Doctrine quotes only what its platform class knows as a keyword (#74).
    Bump `<version>` in `appinfo/info.xml` for every release so Nextcloud runs `occ upgrade` and the
    browser gets the new (immutable-cached) JS.
 11. **Calendar = app calendar, nothing stored:** `lib/Calendar/ClubCalendarProvider` (public `OCP\Calendar\ICalendarProvider`,
