@@ -65,10 +65,12 @@ jobs:
           - { server: stable33, php: '8.2', db: sqlite }
           - { server: stable33, php: '8.2', db: mysql }
           - { server: stable34, php: '8.4', db: pgsql }
-          - { server: stable34, php: '8.5', db: mariadb }
+          - { server: stable34, php: '8.5', db: mariadb, mariadb: '11.4' }
           - { server: stable35, php: '8.3', db: mysql }
           - { server: stable35, php: '8.4', db: sqlite }
           - { server: stable35, php: '8.5', db: pgsql }
+          # Nextcloud 35 with MariaDB 11.8, as reported in issue #74
+          - { server: stable35, php: '8.5', db: mariadb, mariadb: '11.8' }
     services:
       mysql:
         image: mysql:8.4
@@ -76,7 +78,7 @@ jobs:
         ports: ['3306:3306']
         options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=3s --health-retries=20
       mariadb:
-        image: mariadb:11.4
+        image: mariadb:${{ matrix.mariadb || '11.4' }}
         env: { MARIADB_ROOT_PASSWORD: rootpassword, MARIADB_DATABASE: nextcloud }
         ports: ['3307:3306']
         options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=3s --health-retries=20
@@ -241,6 +243,18 @@ jobs:
           php apps/verein/tests/Integration/smoke.php mutate
           php occ verein:backup:restore "$BACKUP" --yes
           php apps/verein/tests/Integration/smoke.php verify
+
+      # A fresh installation creates the final schema in one go; an update runs each migration on its own (ALTER TABLE).
+      # Only the latter failed in issue #74, so run all migrations one by one on every database. Destroys the test data:
+      # keep this the last step.
+      - name: All migrations one by one (update path)
+        working-directory: server
+        run: |
+          php occ config:system:set debug --value=true --type=boolean
+          php apps/verein/tests/Integration/reset-tables.php reset
+          php occ migrations:migrate verein
+          php apps/verein/tests/Integration/reset-tables.php check
+          php apps/verein/tests/Integration/smoke.php run
 
       - name: Nextcloud log on failure
         if: failure()
