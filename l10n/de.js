@@ -1178,7 +1178,60 @@ OC.L10N.register(
         "photo replaced": "Foto ersetzt",
         "photo removed": "Foto entfernt",
         "photo released for the address book": "Foto fürs Adressbuch freigegeben",
-        "photo release for the address book withdrawn": "Foto-Freigabe fürs Adressbuch zurückgenommen"
+        "photo release for the address book withdrawn": "Foto-Freigabe fürs Adressbuch zurückgenommen",
+        "Unknown action": "Unbekannte Aktion",
+        "No members selected": "Keine Mitglieder ausgewählt",
+        "Too many members selected": "Zu viele Mitglieder ausgewählt",
+        "The own field was not found or you may not change it": "Das eigene Feld wurde nicht gefunden oder du darfst es nicht ändern",
+        "Already filled in": "Bereits ausgefüllt",
+        "Has left the club": "Ist aus dem Verein ausgetreten",
+        "Already in the group": "Bereits in der Gruppe",
+        "Bulk changes are not available": "Änderungen für mehrere Mitglieder sind nicht verfügbar",
+        "_%n member selected_::_%n members selected_": [
+            "%n Mitglied ausgewählt",
+            "%n Mitglieder ausgewählt"
+        ],
+        "Choose a field": "Feld auswählen",
+        "New value": "Neuer Wert",
+        "Empty (remove the value)": "Leer (Wert entfernen)",
+        "Only where the field is not filled in yet": "Nur wo das Feld noch nicht ausgefüllt ist",
+        "Choose a group": "Gruppe auswählen",
+        "In the group since": "In der Gruppe seit",
+        "Default category of the club": "Standardkategorie des Vereins",
+        "_%n will be changed_::_%n will be changed_": [
+            "%n wird geändert",
+            "%n werden geändert"
+        ],
+        "_%n stays as it is_::_%n stay as they are_": [
+            "%n bleibt unverändert",
+            "%n bleiben unverändert"
+        ],
+        "_%n cannot be changed_::_%n cannot be changed_": [
+            "%n kann nicht geändert werden",
+            "%n können nicht geändert werden"
+        ],
+        "_and %n more_::_and %n more_": [
+            "und %n weiteres",
+            "und %n weitere"
+        ],
+        "_Change %n member_::_Change %n members_": [
+            "%n Mitglied ändern",
+            "%n Mitglieder ändern"
+        ],
+        "Set an own field": "Eigenes Feld setzen",
+        "Add to a group": "Zu einer Gruppe hinzufügen",
+        "Set the fee category": "Beitragskategorie setzen",
+        "_%n member changed_::_%n members changed_": [
+            "%n Mitglied geändert",
+            "%n Mitglieder geändert"
+        ],
+        "The change could not be made": "Die Änderung konnte nicht durchgeführt werden",
+        "End selection": "Auswahl beenden",
+        "Select members": "Mitglieder auswählen",
+        "Select all shown": "Alle angezeigten auswählen",
+        "Clear selection": "Auswahl aufheben",
+        "Change selected": "Ausgewählte ändern",
+        "Select {name}": "{name} auswählen"
     },
     "nplurals=2; plural=(n != 1);"
 );

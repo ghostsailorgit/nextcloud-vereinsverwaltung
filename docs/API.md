@@ -55,6 +55,7 @@ Alle Adressen liegen unter `/index.php/apps/verein`. Anfragen brauchen eine ange
 | GET | `/members/lookup` | `verein.member.manage` |
 | GET | `/members/users` | `verein.member.manage` |
 | POST | `/memberships` | `verein.member.manage` |
+| POST | `/members/bulk` | `verein.member.manage` |
 | POST | `/members` | `verein.member.manage` |
 | GET | `/members/{id}` | `verein.member.view` |
 | PUT | `/members/{id}` | `verein.member.manage` |

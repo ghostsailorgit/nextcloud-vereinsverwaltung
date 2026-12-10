@@ -54,7 +54,8 @@ class MemberController extends Controller {
         private ?WelcomeMailService $welcomeMail = null,
         private ?CustomFieldService $customFields = null,
         private ?\OCA\Verein\Service\MemberScope $scope = null,
-        private ?\OCA\Verein\Service\MemberPhotoService $photos = null
+        private ?\OCA\Verein\Service\MemberPhotoService $photos = null,
+        private ?\OCA\Verein\Service\MemberBulkService $bulk = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         parent::__construct($AppName, $request);
@@ -543,6 +544,69 @@ class MemberController extends Controller {
                 'status' => 'ok',
                 'data' => $this->present($member)
             ]), $member);
+        } catch (\Throwable $e) {
+            return $this->errorResponse($e);
+        }
+    }
+
+    /**
+     * One change for many members at once (#75). Body: `memberIds` (list, or JSON list), `action` and its parameters:
+     * - `field`: `fieldId`, `value` (empty = remove), `onlyEmpty` (only where the field is not filled in yet) - only an
+     *   own field the user may change (sections, CustomFieldService::access());
+     * - `group`: `groupId`, `joinedOn` (YYYY-MM-DD, default today) - department heads only into one of their groups;
+     * - `feeRate`: `feeRateId` (empty = the club's default) - not for department heads (lockedFields()).
+     * `apply` = 1 makes the changes, otherwise it is a preview of the same run. Members the user cannot edit are
+     * reported as not found. All or nothing: the changes run in one transaction (MemberBulkService).
+     *
+     * Deliberately no @NoCSRFRequired: it changes data (RoutePermissionsTest).
+     *
+     * @NoAdminRequired
+     */
+    #[RequirePermission('verein.member.manage')]
+    #[UserRateLimit(limit: 60, period: 60)]
+    public function bulk() {
+        try {
+            if ($this->bulk === null) {
+                throw new \OCA\Verein\Exception\DependencyMissingException($this->l->t('Bulk changes are not available'));
+            }
+            $action = (string)$this->request->getParam('action', '');
+            if ($action === 'feeRate') {
+                // fee fields are locked for department heads, one by one as in bulk
+                $this->requireWholeClub();
+            }
+            if ($action === 'group') {
+                $groups = $this->scope?->groups($this->clubId(), 'verein.member.manage');
+                if ($groups !== null && !in_array((int)$this->request->getParam('groupId', 0), $groups, true)) {
+                    throw new \OCA\Verein\Exception\NotFoundException($this->l->t('Group not found'));
+                }
+            }
+            $ids = $this->request->getParam('memberIds', []);
+            if (is_string($ids)) {
+                $ids = json_decode($ids, true);
+            }
+            if (!is_array($ids)) {
+                throw new \OCA\Verein\Exception\ValidationException($this->l->t('No members selected'));
+            }
+            $ids = array_values(array_filter($ids, 'is_numeric'));
+            $params = [
+                'fieldId' => $this->request->getParam('fieldId'),
+                'value' => $this->request->getParam('value'),
+                'onlyEmpty' => in_array((string)$this->request->getParam('onlyEmpty', ''), ['1', 'true'], true),
+                'groupId' => $this->request->getParam('groupId'),
+                'joinedOn' => $this->request->getParam('joinedOn'),
+                'feeRateId' => $this->request->getParam('feeRateId'),
+            ];
+            $apply = in_array((string)$this->request->getParam('apply', ''), ['1', 'true'], true);
+            $result = $this->bulk->run(
+                $this->clubId(),
+                $ids,
+                $action,
+                $params,
+                $apply,
+                $this->customAccess()['editable'],
+                $this->scope?->memberIds($this->clubId(), 'verein.member.manage')
+            );
+            return new JSONResponse(['status' => 'ok', 'data' => $result]);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }

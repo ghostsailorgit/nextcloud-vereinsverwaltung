@@ -68,6 +68,17 @@ einer Transaktion; passt sie nicht mehr, kommt 412 und nichts wird geschrieben. 
 mit. Für Werkzeuge, die nur Kündigungen verarbeiten, ändert `PUT /members/{id}/leave-date` allein das Austrittsdatum
 (#68) mit denselben Sperrregeln wie das Formular (bei verknüpftem Konto nur mit „Rollen verwalten“).
 
+## Mehrere Mitglieder auf einmal ändern
+`POST /members/bulk` (#75, `MemberBulkService`) ändert für eine Liste von Mitgliedern ein eigenes Feld, fügt sie einer
+Gruppe hinzu oder setzt die Beitragskategorie. Vorschau und Ausführung sind derselbe Lauf in einer Transaktion; die
+Vorschau wird am Ende zurückgerollt, damit sie genau zeigt, was die Ausführung täte. Pro Mitglied kommt „geändert“,
+„unverändert“ oder „nicht möglich“ mit Grund; Validierungsfehler eines Mitglieds überspringen nur dieses, alles andere
+rollt den ganzen Lauf zurück. Die Rechte entsprechen dem Einzelbearbeiten: erreichbare Mitglieder aus `MemberScope`
+(sonst „nicht gefunden“), Gruppen nur die eigenen, Beitragskategorie nur mit dem Recht für den ganzen Verein, eigene Felder
+nur die änderbaren aus `CustomFieldService::access()`. Geschrieben wird über die normalen Wege (`saveValues`,
+`ClubGroupService::addMember`, `MemberService::setFeeRate` mit Sperre und Protokoll). Höchstens 5000 Mitglieder je Lauf.
+Welche Mitglieder ausgewählt werden, regeln die Filter der Liste; eigene Regeln braucht die Aktion nicht.
+
 ## Mitglieder deaktivieren
 Ein Mitglied lässt sich in einem Verein deaktivieren, statt es zu löschen (Reiter „Mitglieder“, Recht „Rollen verwalten“).
 Das gilt für die Mitgliedschaft in diesem Verein, nicht für die Person in allen Vereinen. Ein deaktiviertes Mitglied

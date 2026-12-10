@@ -160,6 +160,20 @@ class ClubGroupService {
         return $period;
     }
 
+    /** Whether the member has a stay in the group that covers the day (Y-m-d): adding them from that day would overlap. */
+    public function isInGroupOn(int $groupId, int $memberId, string $day): bool {
+        foreach ($this->periods->findByMember($memberId) as $period) {
+            if ($period->getGroupId() !== $groupId) {
+                continue;
+            }
+            $left = $period->getLeftOn();
+            if (substr((string)$period->getJoinedOn(), 0, 10) <= $day && ($left === null || $left === '' || substr($left, 0, 10) > $day)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Corrects a period or ends it (with a date left).
      *

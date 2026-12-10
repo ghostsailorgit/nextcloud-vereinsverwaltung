@@ -361,6 +361,9 @@
           <NcButton v-if="canManage && !scoped" variant="secondary" @click="showImport = !showImport">
             {{ showImport ? t('verein', 'Close import') : t('verein', 'Import CSV') }}
           </NcButton>
+          <NcButton v-if="canManage" variant="secondary" :pressed="selectMode" @click="toggleSelectMode">
+            {{ selectMode ? t('verein', 'End selection') : t('verein', 'Select members') }}
+          </NcButton>
           <ExportButtons resource="members" inline />
         </div>
       </div>
@@ -428,10 +431,25 @@
         </button>
       </div>
 
+      <!-- #75: tick members, then change them all at once (preview first) -->
+      <div v-if="selectMode" class="bulk-bar">
+        <span>{{ n('verein', '%n member selected', '%n members selected', selectedIds.length) }}</span>
+        <NcButton variant="tertiary" :disabled="!selectableMembers.length" @click="selectAll">{{ t('verein', 'Select all shown') }}</NcButton>
+        <NcButton variant="tertiary" :disabled="!selectedIds.length" @click="selectedIds = []">{{ t('verein', 'Clear selection') }}</NcButton>
+        <NcActions :menu-name="t('verein', 'Change selected')" :disabled="!selectedIds.length">
+          <NcActionButton v-if="bulkFields.length" close-after-click @click="bulkAction = 'field'">{{ t('verein', 'Set an own field') }}</NcActionButton>
+          <NcActionButton v-if="allGroups.length" close-after-click @click="bulkAction = 'group'">{{ t('verein', 'Add to a group') }}</NcActionButton>
+          <NcActionButton v-if="!scoped" close-after-click @click="bulkAction = 'feeRate'">{{ t('verein', 'Set the fee category') }}</NcActionButton>
+        </NcActions>
+      </div>
+
       <div class="table-wrapper">
         <table class="members-table sticky-actions">
           <thead>
             <tr>
+              <th v-if="selectMode" class="select-col">
+                <input type="checkbox" :checked="allShownSelected" :aria-label="t('verein', 'Select all shown')" @change="$event.target.checked ? selectAll() : (selectedIds = [])">
+              </th>
               <th v-if="anyPhoto" class="photo-col"><span class="hidden-visually">{{ t('verein', 'Photo') }}</span></th>
               <th :aria-sort="ariaSort('number')"><button type="button" class="sort-header" @click="setSort('number')">{{ t('verein', '#') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('number') }}</span></button></th>
               <th :aria-sort="ariaSort('name')"><button type="button" class="sort-header" @click="setSort('name')">{{ t('verein', 'Name') }}<span class="sort-indicator" aria-hidden="true">{{ sortIndicator('name') }}</span></button></th>
@@ -449,6 +467,15 @@
           </thead>
           <tbody>
             <tr v-for="member in filteredMembers" :key="member.id" :class="{ editing: editingId === member.id }">
+              <td v-if="selectMode" class="select-col">
+                <input
+                  v-if="member.editable !== false"
+                  v-model="selectedIds"
+                  type="checkbox"
+                  :value="member.id"
+                  :aria-label="t('verein', 'Select {name}', { name: displayName(member) })"
+                >
+              </td>
               <td v-if="anyPhoto" class="photo-col">
                 <img v-if="member.photo" :src="photoUrl(member, true)" class="photo-thumb" alt="" loading="lazy">
               </td>
@@ -555,6 +582,16 @@
       @close="anonymizeTarget = null"
       @done="anonymizeTarget = null; fetchMembers()"
     />
+
+    <BulkDialog
+      :action="bulkAction"
+      :member-ids="selectedIds"
+      :fields="bulkFields"
+      :groups="allGroups"
+      :fee-rates="feeRateOptions"
+      @close="bulkAction = null"
+      @done="bulkDone"
+    />
   </div>
 </template>
 
@@ -582,6 +619,7 @@ import Alert from './Alert.vue'
 import ExportButtons from './ExportButtons.vue'
 import AnonymizeDialog from './AnonymizeDialog.vue'
 import MemberImport from './MemberImport.vue'
+import BulkDialog from './BulkDialog.vue'
 
 const emptyFormData = () => ({
   salutation: null,
@@ -631,7 +669,8 @@ export default {
     Alert,
     ExportButtons,
     AnonymizeDialog,
-    MemberImport
+    MemberImport,
+    BulkDialog
   },
   setup() {
     const members = ref([])
@@ -1209,6 +1248,26 @@ export default {
 
     const showImport = ref(false)
 
+    // #75: selection for changes to many members at once; only members the user may edit can be ticked
+    const selectMode = ref(false)
+    const selectedIds = ref([])
+    const bulkAction = ref(null)
+    const selectableMembers = computed(() => filteredMembers.value.filter(m => m.editable !== false))
+    const allShownSelected = computed(() => selectableMembers.value.length > 0 && selectableMembers.value.every(m => selectedIds.value.includes(m.id)))
+    const selectAll = () => {
+      selectedIds.value = [...new Set([...selectedIds.value, ...selectableMembers.value.map(m => m.id)])]
+    }
+    const toggleSelectMode = () => {
+      selectMode.value = !selectMode.value
+      selectedIds.value = []
+    }
+    const bulkFields = computed(() => customFields.value.filter(f => f.editable))
+    const bulkDone = async () => {
+      bulkAction.value = null
+      selectedIds.value = []
+      await fetchMembers()
+    }
+
     // member row whose anonymize confirmation is open (null = closed)
     const anonymizeTarget = ref(null)
 
@@ -1304,6 +1363,15 @@ export default {
       activateMember,
       anonymizeTarget,
       showImport,
+      selectMode,
+      selectedIds,
+      bulkAction,
+      selectableMembers,
+      allShownSelected,
+      selectAll,
+      toggleSelectMode,
+      bulkFields,
+      bulkDone,
       exportMember,
       fetchMembers,
       canManage,
@@ -1568,6 +1636,21 @@ export default {
     border-color: var(--color-primary);
     color: var(--color-primary-text, #fff);
   }
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--border-radius-large);
+  background-color: var(--color-primary-element-light);
+}
+
+.select-col {
+  width: 44px;
+  text-align: center;
 }
 
 .table-wrapper {

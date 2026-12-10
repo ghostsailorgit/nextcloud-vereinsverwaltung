@@ -43,6 +43,7 @@ return [
         ['name' => 'memberImport#run', 'url' => '/members/import', 'verb' => 'POST'],
         ['name' => 'member#searchUsers', 'url' => '/members/users', 'verb' => 'GET'],
         ['name' => 'member#attach', 'url' => '/memberships', 'verb' => 'POST'],
+        ['name' => 'member#bulk', 'url' => '/members/bulk', 'verb' => 'POST'],
         ['name' => 'member#create', 'url' => '/members', 'verb' => 'POST'],
         ['name' => 'member#show', 'url' => '/members/{id}', 'verb' => 'GET'],
         ['name' => 'member#update', 'url' => '/members/{id}', 'verb' => 'PUT'],
