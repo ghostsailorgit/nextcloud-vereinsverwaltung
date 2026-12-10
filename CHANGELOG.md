@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.27.1] - 2026-12-10
+
+### 🐛 Behoben
+- **Menü „Ausgewählte ändern“ unsichtbar** ([#75](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/75)): Gab es nur eine mögliche Aktion (etwa in einem Verein ohne Gruppen und eigene Felder nur „Beitragskategorie setzen“), wurde sie als leere Schaltfläche ohne Symbol angezeigt und war nicht zu sehen. Das Menü erscheint jetzt immer mit seiner Beschriftung.
+
+---
+
 ## [1.27.0] - 2026-12-10
 
 ### ✨ Neu
