@@ -158,6 +158,11 @@ jobs:
           req 400 $A PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate=31.12.2099"
           req 200 $A PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate="
           req 403 $U PUT "/members/$LEAVER/leave-date" "clubId=$CLUB&leaveDate="
+          # bulk change (#75): preview through the real database and the transaction, refused for the non-admin
+          req 200 $A POST "/members/bulk" "clubId=$CLUB&action=feeRate&feeRateId=&memberIds=%5B$LEAVER%5D"
+          grep -q '"applied":false' /tmp/body || { echo "FAIL bulk preview: $(head -c 300 /tmp/body)"; exit 1; }
+          req 400 $A POST "/members/bulk" "clubId=$CLUB&action=delete&memberIds=%5B$LEAVER%5D"
+          req 403 $U POST "/members/bulk" "clubId=$CLUB&action=feeRate&feeRateId=&memberIds=%5B$LEAVER%5D"
           req 200 $A GET "/audit-log?clubId=$CLUB"
           req 200 $A POST "/fee-run/preview" "clubId=$CLUB&year=2026&dueDate=2026-03-31&prorata=1"
           req 400 $A GET "/dunning/letters?clubId=$CLUB&feeIds=0&deadlineDays=14"

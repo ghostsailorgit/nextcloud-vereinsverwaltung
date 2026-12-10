@@ -69,6 +69,9 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
   honorary, fee-free join year, payer) and need `verein.member.bank` (scopable) for IBAN/BIC and the mandate; whole-club
   `verein.member.manage` does not need it (`MemberController::lockedFields()`). They may not reopen or extend an ended group
   stay (`ClubGroupController::checkReopen()`), and "add person from another club" only offers people of their own groups there.
+  Bulk changes (`POST /members/bulk`, `MemberBulkService`, #75) apply the same checks once for the whole list: reachable member
+  ids, own groups only, fee category only for the whole club, editable own fields only. A new bulk action must write through the
+  existing single-member service methods (locks, audit log) and keep preview = the same run rolled back.
 
 ## Rules that are easy to get wrong
 1. **Every route needs `#[RequirePermission('verein.x')]`** (club-scoped by default; `clubScoped: false`

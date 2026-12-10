@@ -4,6 +4,14 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.27.0] - 2026-12-10
+
+### ✨ Neu
+- **Mehrere Mitglieder auf einmal ändern** ([#75](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/75)): In der Mitgliederliste blendet „Mitglieder auswählen“ eine Spalte mit Kästchen ein. „Alle angezeigten auswählen“ nimmt alle Mitglieder, die die Filter gerade zeigen, „Auswahl aufheben“ leert die Auswahl. Unter „Ausgewählte ändern“ lässt sich für alle Ausgewählten ein eigenes Feld setzen oder leeren (auf Wunsch nur dort, wo es noch leer ist), die Ausgewählten einer Gruppe hinzufügen (mit Eintrittsdatum) oder ihre Beitragskategorie setzen. Welche Mitglieder ausgewählt werden, bestimmen die vorhandenen Filter, z. B. „eigenes Feld ist leer“ oder „ist gleich Wert“.
+- Vor jeder Änderung zeigt eine Vorschau, wie viele Mitglieder sich ändern, wie viele schon passen und welche mit welchem Grund nicht geändert werden können (z. B. ausgetreten). Erst „… Mitglieder ändern“ schreibt, alles oder nichts in einem Schritt, jede Änderung steht wie gewohnt im Protokoll. Es gelten dieselben Rechte wie beim einzelnen Bearbeiten: Abteilungsleitungen nur für Mitglieder und Gruppen ihrer Gruppen und ohne Beitragskategorie, eigene Felder nur, wenn man sie ändern darf. Per API: `POST /members/bulk`.
+
+---
+
 ## [1.26.1] - 2026-12-10
 
 ### 🐛 Behoben

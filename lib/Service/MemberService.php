@@ -259,6 +259,31 @@ class MemberService {
     }
 
     /**
+     * Sets only the fee category of the membership in this club (bulk change, #75): an id of one of the club's
+     * categories, or '' / null for none (the club's default). Nothing else changes.
+     *
+     * @return bool whether it changed
+     * @throws ValidationException|NotFoundException
+     */
+    public function setFeeRate(int $clubId, int $id, int|string|null $feeRateId): bool {
+        return $this->atomically(function () use ($clubId, $id, $feeRateId): bool {
+            $member = $this->lockAndCheck($clubId, $id, null);
+            $membership = $member->getMembership();
+            $old = $membership->getFeeRateId();
+            $this->applyFeeRate($membership, ['feeRateId' => $feeRateId === null ? '' : (string)$feeRateId]);
+            if ($membership->getFeeRateId() === $old) {
+                return false;
+            }
+            $before = $member->jsonSerialize();
+            $before['feeRateId'] = $old;
+            $membership->setUpdatedAt(date('Y-m-d H:i:s'));
+            $member->setMembership($this->membershipMapper->update($membership));
+            $this->logMemberChange($clubId, $member, $before);
+            return true;
+        });
+    }
+
+    /**
      * Locks the person and the membership until the transaction ends, reads them and compares the revision the
      * client expects, so nothing can change between the check and the write.
      *
