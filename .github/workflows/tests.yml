@@ -69,7 +69,7 @@ jobs:
           - { server: stable35, php: '8.3', db: mysql }
           - { server: stable35, php: '8.4', db: sqlite }
           - { server: stable35, php: '8.5', db: pgsql }
-          # MariaDB 11.8 on Nextcloud 35: PERIOD is not quoted there (issue #74)
+          # Nextcloud 35 with MariaDB 11.8, as reported in issue #74
           - { server: stable35, php: '8.5', db: mariadb, mariadb: '11.8' }
     services:
       mysql:

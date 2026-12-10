@@ -4,6 +4,14 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.26.1] - 2026-12-10
+
+### 🐛 Behoben
+- **Installation auf MariaDB** ([#74](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues/74)): Auf Nextcloud 35 mit MariaDB (gemeldet mit 11.8) ließ sich die App nicht aktivieren, weil eine Datenbank-Migration an der Spalte `period` scheiterte – `PERIOD` ist in MariaDB ein reserviertes Wort. Die Spalte wird jetzt überall korrekt maskiert angelegt. Bestehende Installationen sind nicht betroffen und ändern sich nicht; wer beim Aktivieren an dem Fehler hängengeblieben ist, kann die App nach dem Update einfach erneut aktivieren.
+- Die CI testet zusätzlich Nextcloud 35 mit MariaDB 11.8.
+
+---
+
 ## [1.26.0] - 2026-12-09
 
 ### ✨ Neu

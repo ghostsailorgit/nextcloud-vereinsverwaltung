@@ -22,7 +22,7 @@ Nicht enthalten: Buchhaltung, Online-Beitritt, Serienbriefe, Versand von E-Mails
 
 ## Voraussetzungen
 
-- **Nextcloud 33 bis 35** (in der CI mit echten Nextcloud-Installationen 33, 34 und 35 auf SQLite, MySQL 8.4, MariaDB 11.4 und PostgreSQL 17 mit PHP 8.2 bis 8.5 getestet (Installation, Migrationen, Kernfunktionen, HTTP-Rechteprüfung, Wiederherstellung einer Sicherung))
+- **Nextcloud 33 bis 35** (in der CI mit echten Nextcloud-Installationen 33, 34 und 35 auf SQLite, MySQL 8.4, MariaDB 11.4 und 11.8 und PostgreSQL 17 mit PHP 8.2 bis 8.5 getestet (Installation, Migrationen, Kernfunktionen, HTTP-Rechteprüfung, Wiederherstellung einer Sicherung))
 - PHP 8.2 bis 8.5 (Nextcloud 35 verlangt mindestens PHP 8.3)
 - Sonst nichts: keine zusätzlichen PHP-Erweiterungen oder Programme auf dem Server (die PDF-Bibliothek ist im Archiv enthalten)
 - Nextcloud-Hintergrundjobs für Sicherung und Aufräumen: am besten Cron, Webcron oder AJAX gehen auch

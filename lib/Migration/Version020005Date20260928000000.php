@@ -49,9 +49,13 @@ class Version020005Date20260928000000 extends SimpleMigrationStep {
 
         $fees = $schema->getTable('verein_fees');
         if (!$fees->hasColumn('period')) {
-            // e.g. '2026' for the annual membership fee; NULL for one-off fees
-            $fees->addColumn('period', 'string', ['length' => 20, 'notnull' => false]);
-            $fees->addIndex(['club_id', 'period'], 'vn_fees_period_idx');
+            // e.g. '2026' for the annual membership fee; NULL for one-off fees.
+            // PERIOD is a keyword in MariaDB (application-time periods): unquoted, `ADD period VARCHAR(20)`
+            // is a syntax error. Doctrine only quotes it when it recognises the server as MariaDB, which did not
+            // happen on a Nextcloud 35 / MariaDB 11.8 installation (issue #74). The backticks make Doctrine quote
+            // the name on every database and platform.
+            $fees->addColumn('`period`', 'string', ['length' => 20, 'notnull' => false]);
+            $fees->addIndex(['club_id', '`period`'], 'vn_fees_period_idx');
         }
 
         return $schema;
