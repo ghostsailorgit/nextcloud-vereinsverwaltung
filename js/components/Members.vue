@@ -436,7 +436,8 @@
         <span>{{ n('verein', '%n member selected', '%n members selected', selectedIds.length) }}</span>
         <NcButton variant="tertiary" :disabled="!selectableMembers.length" @click="selectAll">{{ t('verein', 'Select all shown') }}</NcButton>
         <NcButton variant="tertiary" :disabled="!selectedIds.length" @click="selectedIds = []">{{ t('verein', 'Clear selection') }}</NcButton>
-        <NcActions :menu-name="t('verein', 'Change selected')" :disabled="!selectedIds.length">
+        <!-- force-menu/force-name: with a single action NcActions would otherwise show it as an icon-only button without an icon -->
+        <NcActions force-menu force-name variant="secondary" :menu-name="t('verein', 'Change selected')" :disabled="!selectedIds.length">
           <NcActionButton v-if="bulkFields.length" close-after-click @click="bulkAction = 'field'">{{ t('verein', 'Set an own field') }}</NcActionButton>
           <NcActionButton v-if="allGroups.length" close-after-click @click="bulkAction = 'group'">{{ t('verein', 'Add to a group') }}</NcActionButton>
           <NcActionButton v-if="!scoped" close-after-click @click="bulkAction = 'feeRate'">{{ t('verein', 'Set the fee category') }}</NcActionButton>
