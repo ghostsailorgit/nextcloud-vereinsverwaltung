@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.29.2] - 2026-12-23
+
+### 🔒 Sicherheit
+- **axios aktualisiert:** Das Frontend enthält jetzt eine axios-Version ohne die Lücke [GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc) (unbemerkt veränderte Prototypen konnten beim Abbrechen einer Anfrage einen Fehler auslösen). Am Verhalten der App ändert sich nichts.
+
+---
+
 ## [1.29.1] - 2026-12-20
 
 ### 🔧 Geändert
