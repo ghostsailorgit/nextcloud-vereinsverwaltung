@@ -54,6 +54,7 @@ Eine Person ist ein Datensatz für alle ihre Vereine. Deshalb sperrt das Mitglie
 - IBAN/BIC, E-Mail und „verstorben“, wenn man die Person nicht in allen ihren Vereinen verwalten darf,
 - für Abteilungsleitungen die Beitragsfelder immer und Bankdaten/Mandat ohne das Recht `verein.member.bank`.
 Gesperrte Felder behalten ihren gespeicherten Wert, das Formular zeigt sie nur an.
+Aus demselben Grund entfernt ein Mitglied mit verknüpftem Konto aus dem Verein (`DELETE /members/{id}`) nur, wer Rollen verwalten darf: Entfernen beendet die Rechte aus der Mitgliedschaft genauso wie ein Austrittsdatum.
 
 Jeder Endpunkt ist mit `#[RequirePermission('verein.…')]` geschützt; ein Test stellt sicher, dass keiner
 vergessen wird. Rechte: `verein.member.view/manage`, `verein.finance.read/write/delete/export`,
@@ -146,7 +147,9 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
 ## Beiträge
 - **Mitglied entfernen:** Die Beiträge bleiben als Nachweis in der Beitragsliste, mit dem Namen in `verein_fees.member_name`, auch
   wenn die Person danach ganz gelöscht wird. Offene und überfällige Beiträge werden dabei storniert (Protokoll: Anzahl), also weder
-  eingezogen noch gemahnt; der Beitragslauf arbeitet ohnehin nur mit Mitgliedern des Vereins. Beim Anonymisieren wird der Name entfernt.
+  eingezogen noch gemahnt - aber nur, wenn das ausdrücklich bestätigt wird (`cancelFees=1`, im Dialog das Häkchen
+  „Offene Beiträge stornieren“, das nur bei offenen Beiträgen erscheint); ohne Bestätigung lehnt `MemberService::remove()` ab.
+  `GET /members/{id}` nennt dafür `openFees` (Anzahl); der Beitragslauf arbeitet ohnehin nur mit Mitgliedern des Vereins. Beim Anonymisieren wird der Name entfernt.
 - **Kategorien** (Reiter „Verein“): z. B. Erwachsene 24 €, Jugend 12 €, Ehrenmitglied 0 €. Eine Kategorie ist der Standard;
   jede Mitgliedschaft kann im Mitgliederformular eine eigene Kategorie bekommen.
 - **Beitragslauf** (Reiter „Finanzen“): Jahr und Fälligkeit wählen, Vorschau ansehen, erzeugen. Aktive Mitglieder bekommen ihren
@@ -349,7 +352,7 @@ E-Mail-Adresse für Vorabankündigungen.
   Store (`scripts/appstore-upload.sh`, auch von Hand nutzbar); Vorabversionen (`-beta`) bleiben außen vor. Schlüssel und Token
   liegen in der GitHub-Umgebung `appstore`, die nur Läufe für `v*`-Tags nutzen dürfen. Scheitert der Store, bleibt das
   GitHub-Release bestehen; „Re-run failed jobs“ versucht es erneut.
-- Übersetzungen: englische Quelltexte, Deutsch in `l10n/de.json` (einzige von Hand gepflegte Datei, `php scripts/l10n.php build`
+- Übersetzungen: englische Quelltexte, Deutsch, Niederländisch und Französisch in `l10n/de.json`, `nl.json`, `fr.json` (einzige von Hand gepflegte Dateien, `php scripts/l10n.php build`
   erzeugt den Rest; `L10nTest` meldet Fehlendes). Oberfläche und Meldungen kommen in der Sprache des Nutzers; PHP-Klassen
   bekommen `IL10N` als optionales letztes Argument (sonst englisch über `L10n\SourceL10n`). `occ` bleibt englisch.
   Dokumente (PDF, Mahnschreiben, SEPA-Verwendungszweck, der gespeicherte Standardtext eines Beitrags) kommen in der

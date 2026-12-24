@@ -4,6 +4,19 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.30.0-beta.1] - 2026-12-24
+
+### ✨ Neu
+- **Niederländisch und Französisch:** Oberfläche, Meldungen und Dokumente gibt es jetzt auch auf Niederländisch (`l10n/nl.json`, „je“) und Französisch (`l10n/fr.json`, „vous“), mit belgischen Fachbegriffen (Domiciliëring/domiciliation, Mededeling/communication). Welche Sprache erscheint, richtet sich wie bisher nach der Sprache des Kontos bzw. der Instanz. Der CSV-Import erkennt weiterhin nur englische und deutsche Überschriften.
+
+### 🔒 Sicherheit
+- **Mitglied mit verknüpftem Konto entfernen nur mit „Rollen verwalten“:** Wer nur Mitglieder verwalten darf, konnte ein Mitglied mit verknüpftem Nextcloud-Konto aus dem Verein entfernen und ihm so die Rechte aus seiner Mitgliedschaft nehmen, obwohl Austrittsdatum und Deaktivieren dafür schon „Rollen verwalten“ verlangen. Entfernen verlangt jetzt dasselbe Recht.
+
+### 🔄 Geändert
+- **Offene Beiträge beim Entfernen nur mit Häkchen stornieren:** Hat ein Mitglied noch offene oder überfällige Beiträge, zeigt „Aus dem Verein entfernen“ das Häkchen „Offene Beiträge stornieren“; entfernt wird erst, wenn es gesetzt ist. Ohne offene Beiträge entfernt der Dialog wie bisher. Per API: `DELETE /members/{id}?cancelFees=1`, sonst antwortet der Server mit einem Fehler.
+
+---
+
 ## [1.29.2] - 2026-12-23
 
 ### 🔒 Sicherheit

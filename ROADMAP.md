@@ -1,6 +1,6 @@
 # Planung
 
-Stand: Version 1.29.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
+Stand: Version 1.30.0-beta.1. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
 
 ## Fertig
 
@@ -19,7 +19,7 @@ Stand: Version 1.29.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 | Sicherheit und Betrieb | Rechte- und CSRF-Prüfung pro Endpunkt (per Test erzwungen), Sicherheits-Audit 11/2026 umgesetzt (Rechte an vereinsübergreifenden Personendaten, Abteilungsleitungen ohne Beitragsfelder), tägliche Sicherung mit Wiederherstellung über `occ` oder die Oberfläche, Änderungsprotokoll mit Aufbewahrungsfristen, einheitliche Fehlerbehandlung |
 | Datenschutz | Person anonymisieren statt löschen (mit Bestätigung durch Eintippen des Namens), Datenauskunft einer Person, Änderungsprotokoll ohne Klartext bei personenbezogenen Feldern, Reiter „Protokoll“ |
 | Qualität | Automatische Tests und CI, Integrationstests gegen Nextcloud 33-35 mit SQLite, MySQL, MariaDB und PostgreSQL, API-Übersicht aus dem Code erzeugt |
-| Übersetzungen | Englisch nach festem Glossar (per Test geprüft), Deutsch mitgeliefert (durchgehend „du“, auch in den Mahnschreiben); Oberfläche, Meldungen und Dokumente übersetzbar; Datum und Beträge nach Spracheinstellung; PDFs mit Unicode-Schrift; Briefe in der Sprache der Instanz, sonst in der des Erstellers |
+| Übersetzungen | Englisch nach festem Glossar (per Test geprüft), Deutsch mitgeliefert (durchgehend „du“, auch in den Mahnschreiben), Niederländisch („je“) und Französisch („vous“); Oberfläche, Meldungen und Dokumente übersetzbar; Datum und Beträge nach Spracheinstellung; PDFs mit Unicode-Schrift; Briefe in der Sprache der Instanz, sonst in der des Erstellers |
 | Installation | Release-Archiv ohne Kommandozeile installierbar (entpacken, hochladen, aktivieren), keine zusätzlichen PHP-Erweiterungen, Programme oder System-Cron nötig; in der CI aus dem Archiv in eine frische Nextcloud installiert und getestet |
 | Oberfläche | Jede Seite in Englisch und Deutsch von Handy- bis Monitorbreite durchgeklickt; Listen einzeilig mit Aktionsmenü, Formulare auf Knopfdruck, Bestätigungen für Löschen in Rot |
 | Unterstützung | Spenden über [GitHub Sponsors](https://github.com/sponsors/ghostsailorgit), verlinkt im App Store, im Repository und in der README |
@@ -40,6 +40,7 @@ Stand: Version 1.29.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 - Die Vorabankündigung (Pre-Notification) ist freiwillig: per E-Mail aus dem Reiter „SEPA-Export“ oder auf eigenem Weg (Beitragsrechnung, Satzung, Papier). Wer keine E-Mail-Adresse hat, muss anders informiert werden; die App nennt diese Mitglieder.
 - Alle Einzüge werden als Folgelastschrift (RCUR) gekennzeichnet; Erst- und Einmallastschriften gibt es nicht.
 - Unterstützt werden Nextcloud 33 bis 35 und PHP 8.2 bis 8.5, in der CI mit echten Nextcloud-Installationen 33, 34 und 35 auf SQLite, MySQL 8.4, MariaDB 11.4 und 11.8 und PostgreSQL 17 mit PHP 8.2 bis 8.5 getestet (Installation, Migrationen, Kernfunktionen, HTTP-Rechteprüfung, Wiederherstellung einer Sicherung). Im echten Betrieb erprobt ist bisher nur Nextcloud 34 mit MySQL.
-- Mitgeliefert sind Englisch und Deutsch; weitere Sprachen kommen, sobald die App im Nextcloud-Übersetzungsdienst (Transifex) ist.
+- Mitgeliefert sind Englisch, Deutsch, Niederländisch und Französisch; weitere Sprachen kommen, sobald die App im Nextcloud-Übersetzungsdienst (Transifex) ist.
+- Der CSV-Import erkennt Spaltenüberschriften und Ja/Nein-Werte nur auf Englisch und Deutsch; niederländische und französische Meldungen nennen deshalb die englischen Wörter.
 - Der CSV-Import erkennt Datumsangaben nur als TT.MM.JJJJ oder JJJJ-MM-TT (nicht im US-Format MM/DD/YYYY).
 - Das Mitglieder-Adressbuch nutzt die Adressbuch-Schnittstelle von Nextclouds DAV-App (seit Nextcloud 19 stabil, auch von Nextclouds eigener App „Contacts Interaction“ genutzt), nicht die öffentliche `OCP`-API. Ändert ein großes Nextcloud-Update sie, fehlt im schlimmsten Fall nur das Adressbuch; die CI prüft es gegen Nextcloud 33 bis 35. Aus Kategorien entstehen in Thunderbird keine Verteilerlisten von selbst (das Add-on CardBook oder die Kontakte-App können an eine Kategorie schreiben).

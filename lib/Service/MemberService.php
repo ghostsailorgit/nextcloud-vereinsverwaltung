@@ -328,8 +328,21 @@ class MemberService {
      * fees for them. The person record itself is deleted only when no other
      * club still has them as a member.
      */
-    public function remove(int $clubId, int $id): void {
+    /** Open and overdue fees of the member in this club, which removing would cancel. */
+    public function openFeeCount(int $clubId, int $id): int {
+        return $this->feeMapper->countOpenOfMember($id, $clubId);
+    }
+
+    /**
+     * @param bool $cancelOpenFees the caller confirmed that the member's open fees get cancelled; without it a member
+     *   with open fees is not removed
+     * @throws ValidationException
+     */
+    public function remove(int $clubId, int $id, bool $cancelOpenFees = false): void {
         $member = $this->find($clubId, $id);
+        if (!$cancelOpenFees && $this->openFeeCount($clubId, $id) > 0) {
+            throw new ValidationException($this->l->t('The member still has open fees: confirm that they are canceled to remove the member'));
+        }
 
         // the fees stay as a record; what is still open will not be collected any more
         $this->feeMapper->keepNameOfRemovedMember($id, $clubId, $member->getFullName());
