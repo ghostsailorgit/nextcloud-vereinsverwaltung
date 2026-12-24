@@ -96,6 +96,7 @@
         "CSV export failed": "CSV-Export fehlgeschlagen",
         "Calendar groups": "Kalendergruppen",
         "Cancel": "Abbrechen",
+        "Cancel the open fees (they are neither collected nor reminded any more)": "Offene Beiträge stornieren (sie werden weder eingezogen noch gemahnt)",
         "Canceled": "Storniert",
         "Changes": "Änderungen",
         "Charged once, in the fee run of the year a member joins.": "Wird einmalig im Beitragslauf des Eintrittsjahres berechnet.",
@@ -502,7 +503,7 @@
         "Remove from club": "Aus Verein entfernen",
         "Remove from the club": "Aus dem Verein entfernen",
         "Remove personal data irreversibly (only once the person has left every club or is deceased)": "Personenbezogene Daten unwiderruflich entfernen (nur wenn die Person überall ausgetreten oder verstorben ist)",
-        "Remove this member from the club? Paid fees stay on record in the fee list, open fees are canceled; the person remains in other clubs.": "Soll dieses Mitglied aus dem Verein entfernt werden? Bezahlte Beiträge bleiben als Nachweis in der Beitragsliste, offene werden storniert; in anderen Vereinen bleibt die Person erhalten.",
+        "Remove {name} from the club? Paid fees stay on record in the fee list; the person remains in other clubs.": "Soll {name} aus dem Verein entfernt werden? Bezahlte Beiträge bleiben als Nachweis in der Beitragsliste; in anderen Vereinen bleibt die Person erhalten.",
         "Replaced or removed:": "Ersetzt bzw. entfernt werden:",
         "Replaces “Membership fee …” on the fee and the direct debit. {period} is replaced by the billing period.": "Ersetzt „Mitgliedsbeitrag …“ am Beitrag und in der Lastschrift. {zeitraum} wird durch den Abrechnungszeitraum ersetzt.",
         "Reply-to address": "Antwortadresse",
@@ -734,6 +735,10 @@
         "_%n letter, total {total}_::_%n letters, total {total}_": [
             "%n Schreiben über zusammen {total}",
             "%n Schreiben über zusammen {total}"
+        ],
+        "_The member has %n open fee._::_The member has %n open fees._": [
+            "Das Mitglied hat %n offenen Beitrag.",
+            "Das Mitglied hat %n offene Beiträge."
         ],
         "_%n letter_::_%n letters_": [
             "%n Schreiben",
@@ -1175,6 +1180,8 @@
         "The member was changed by someone else in the meantime. Please reload and try again.": "Das Mitglied wurde inzwischen von jemand anderem geändert. Bitte neu laden und erneut versuchen.",
         "leaveDate is required": "leaveDate fehlt",
         "The member is linked to an account, so only someone allowed to manage roles can change the date left": "Das Mitglied ist mit einem Konto verknüpft, daher darf das Austrittsdatum nur ändern, wer Rollen verwalten darf",
+        "The member is linked to an account, so only someone allowed to manage roles can remove them": "Das Mitglied ist mit einem Konto verknüpft, daher darf es nur entfernen, wer Rollen verwalten darf",
+        "The member still has open fees: confirm that they are canceled to remove the member": "Das Mitglied hat noch offene Beiträge: Bestätige, dass sie storniert werden, um das Mitglied zu entfernen",
         "An anonymized person cannot get a photo": "Eine anonymisierte Person kann kein Foto bekommen",
         "JPEG or PNG up to 5 MB, stored reduced to 512 pixels without location or camera data. Photo changes are saved right away.": "JPEG oder PNG bis 5 MB, gespeichert verkleinert auf 512 Pixel ohne Standort- und Kameradaten. Änderungen am Foto werden sofort gespeichert.",
         "No photo": "Kein Foto",

@@ -81,7 +81,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
    middleware converts it in `afterException()`. (An earlier version returned a response and enforced nothing.)
 3. **Privilege escalation:** a member's `role`, `user_id` and `deactivated` flag drive automatic rights, so only
    holders of `verein.role.manage` may change them (`MemberController::canManageRoles()`, and the
-   `#[RequirePermission('verein.role.manage')]` on `MemberController::deactivate()`/`activate()`); role *definitions*
+   `#[RequirePermission('verein.role.manage')]` on `MemberController::deactivate()`/`activate()`, and the same check in
+   `destroy()` for a member with a linked account); role *definitions*
    are Nextcloud-admin only; creating/deleting clubs is Nextcloud-admin only. Keep it that way.
    A person is one row for all clubs, so `MemberController::lockedFields()` also locks: `user_id` unless the user may manage
    roles in *every* club of the person (a different account is refused with 403, not dropped); leave date, "date unknown" and
