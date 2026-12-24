@@ -157,6 +157,8 @@
       </form>
     </div>
 
+    <MollieKey v-if="club && canManage" :key="`mollie-${club.id}`" :club-id="club.id" />
+
     <!-- Fee categories -->
     <div v-if="club && canManage" class="card">
       <h3>{{ t('verein', 'Fee categories') }}</h3>
@@ -284,6 +286,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import Backups from './Backups.vue'
 import CustomFields from './CustomFields.vue'
+import MollieKey from './MollieKey.vue'
 import { api } from '../api'
 import { confirmAction } from '../confirm'
 import { extractErrorMessage } from '../errorMessage'
@@ -296,7 +299,7 @@ const emptyAccount = () => ({ id: null, label: '', iban: '', bic: '', creditorId
 
 export default {
   name: 'Clubs',
-  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, NcCheckboxRadioSwitch, Backups, CustomFields },
+  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, NcCheckboxRadioSwitch, Backups, CustomFields, MollieKey },
   setup() {
     const busy = ref(false)
     const newClubName = ref('')

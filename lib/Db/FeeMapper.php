@@ -54,16 +54,17 @@ class FeeMapper extends QBMapper {
      * that are still open or overdue are touched.
      *
      * @param int[] $ids
+     * @param string $paidAt local time (Clock), people read the day
      * @return int number of fees changed
      */
-    public function markPaidInClub(int $clubId, array $ids, string $now, array $from = ['open', 'overdue', 'collecting']): int {
+    public function markPaidInClub(int $clubId, array $ids, string $paidAt, array $from = ['open', 'overdue', 'collecting']): int {
         $changed = 0;
         foreach (array_chunk(array_values(array_unique(array_map('intval', $ids))), 500) as $chunk) {
             $qb = $this->db->getQueryBuilder();
             $qb->update($this->getTableName())
                 ->set('status', $qb->createNamedParameter('paid'))
-                ->set('paid_date', $qb->createNamedParameter($now))
-                ->set('updated_at', $qb->createNamedParameter($now))
+                ->set('paid_date', $qb->createNamedParameter($paidAt))
+                ->set('updated_at', $qb->createNamedParameter(date('Y-m-d H:i:s')))
                 ->where($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
                 ->andWhere($qb->expr()->in('id', $qb->createNamedParameter($chunk, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)))
                 ->andWhere($qb->expr()->in('status', $qb->createNamedParameter($from, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR_ARRAY)));
@@ -143,6 +144,20 @@ class FeeMapper extends QBMapper {
             ->where($qb->expr()->eq('member_id', $qb->createNamedParameter($memberId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
             ->andWhere($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
             ->executeStatement();
+    }
+
+    /** Open and overdue fees of the member in the club: what cancelOpenOfMember() would cancel. */
+    public function countOpenOfMember(int $memberId, int $clubId): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->count('*', 'n'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('member_id', $qb->createNamedParameter($memberId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->in('status', $qb->createNamedParameter(['open', 'overdue'], \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR_ARRAY)));
+        $result = $qb->executeQuery();
+        $count = (int)$result->fetchOne();
+        $result->closeCursor();
+        return $count;
     }
 
     /** @return int number of fees cancelled */
