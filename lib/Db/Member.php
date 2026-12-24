@@ -98,6 +98,13 @@ class Member extends Entity implements JsonSerializable {
         return $this->membership;
     }
 
+    /** Not a database column: the local day (Y-m-d), set by MemberMapper; null = the server's date. */
+    private ?string $today = null;
+
+    public function setToday(string $today): void {
+        $this->today = $today;
+    }
+
     public function getRole(): string {
         return $this->membership?->getRole() ?? 'member';
     }
@@ -165,7 +172,7 @@ class Member extends Entity implements JsonSerializable {
      * Current age in full years, or null if no birth date is set.
      */
     public function getAge(): ?int {
-        return $this->yearsBetween($this->birthDate, date('Y-m-d'));
+        return $this->yearsBetween($this->birthDate, $this->today ?? date('Y-m-d'));
     }
 
     /**
@@ -173,7 +180,7 @@ class Member extends Entity implements JsonSerializable {
      * still active. Null if no join date is set.
      */
     public function getMembershipYears(): ?int {
-        return $this->yearsBetween($this->getJoinDate(), $this->getLeaveDate() ?? date('Y-m-d'));
+        return $this->yearsBetween($this->getJoinDate(), $this->getLeaveDate() ?? $this->today ?? date('Y-m-d'));
     }
 
     private function yearsBetween(?string $from, string $to): ?int {
@@ -248,7 +255,7 @@ class Member extends Entity implements JsonSerializable {
     public function revision(): string {
         $person = [];
         foreach (get_object_vars($this) as $key => $value) {
-            if ($key[0] !== '_' && $key !== 'membership') {
+            if ($key[0] !== '_' && $key !== 'membership' && $key !== 'today') {
                 $person[$key] = $value;
             }
         }

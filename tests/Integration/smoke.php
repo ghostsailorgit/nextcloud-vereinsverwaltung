@@ -178,7 +178,7 @@ if ($mode === 'run') {
     // removing a member keeps the fee with the name, also when the person is deleted (real SQL on every database)
     $gone = $members->create($other->getId(), ['name' => 'CI Entfernt', 'firstName' => 'Eva', 'joinDate' => '2020-01-01']);
     $goneFee = $fees->create($other->getId(), $gone->getId(), 9.0, 'open', '2026-01-01');
-    $members->remove($other->getId(), $gone->getId());
+    $members->remove($other->getId(), $gone->getId(), true);
     $kept = $fees->find($other->getId(), $goneFee->getId());
     check($kept->getMemberName() === 'Eva CI Entfernt' && $kept->getStatus() === 'cancelled', 'fee of a removed member stays with the name, open fee cancelled');
     svc(\OCA\Verein\Db\FeeMapper::class)->clearMemberName($gone->getId());
@@ -201,6 +201,16 @@ if ($mode === 'run') {
     $role = $roles->createRole('CI Kasse', 'custom', null, ['verein.finance.read', 'verein.finance.write']);
     $roles->assignRole('ci-user', $role->getId(), $clubId);
 
+    // a deleted account must not leave rights or a linked person to the next one with the same name
+    $users = svc(\OCP\IUserManager::class);
+    $account = $users->createUser('ci-gone', 'ci-Gone-Passwort-4711');
+    $linked = $members->create($clubId, ['name' => 'CI Konto', 'userId' => 'ci-gone']);
+    $roles->assignRole('ci-gone', $role->getId(), $clubId);
+    check($roles->userHasPermission('ci-gone', 'verein.finance.read', $clubId), 'account with a role');
+    $account->delete();
+    check($roles->getUserRoles('ci-gone') === [] && $members->find($clubId, $linked->getId())->getUserId() === null, 'deleting the account removes its roles and the link');
+    $members->remove($clubId, $linked->getId());
+
     $backup = svc(BackupService::class)->createBackup();
     check(str_starts_with($backup['name'], 'verein-backup-') || $backup['size'] > 0, 'backup written to app data: ' . $backup['name']);
 
@@ -218,7 +228,7 @@ if ($mode === 'run') {
 
 $state = json_decode((string)file_get_contents($stateFile), true);
 if ($mode === 'mutate') {
-    svc(MemberService::class)->remove($state['clubId'], $state['deleteMember']);
+    svc(MemberService::class)->remove($state['clubId'], $state['deleteMember'], true);
     $counts = svc(BackupService::class)->currentCounts();
     check($counts['verein_members'] === $state['counts']['verein_members'] - 1, 'a member was removed before the restore');
     finish(0);

@@ -370,9 +370,12 @@ class MemberController extends Controller {
         try {
             $member = $this->memberService->find($this->clubId(), $id);
             $this->checkScope($id);
+            $data = $this->present($member);
+            // removing the member asks to cancel these first (destroy(), cancelFees)
+            $data['openFees'] = $this->memberService->openFeeCount($this->clubId(), $id);
             return $this->withRevision(new JSONResponse([
                 'status' => 'ok',
-                'data' => $this->present($member)
+                'data' => $data
             ]), $member);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
@@ -411,12 +414,15 @@ class MemberController extends Controller {
             $this->checkPayerScope($data);
             // a department head adds new members to one of their groups, or they would vanish from their view at once
             $groupId = $this->scopedGroupForNewMember();
-            $member = $this->memberService->create($this->clubId(), $data);
-            $this->customFields?->saveValues($this->clubId(), $member->getId(), $custom);
-            if ($groupId !== null) {
-                $joined = (string)($data['joinDate'] ?? '');
-                $this->clubGroups?->addMember($this->clubId(), $groupId, $member->getId(), preg_match('/^\d{4}-\d{2}-\d{2}$/', $joined) ? $joined : date('Y-m-d'));
-            }
+            $member = $this->memberService->atomically(function () use ($data, $custom, $groupId) {
+                $member = $this->memberService->create($this->clubId(), $data);
+                $this->customFields?->saveValues($this->clubId(), $member->getId(), $custom);
+                if ($groupId !== null) {
+                    $joined = (string)($data['joinDate'] ?? '');
+                    $this->clubGroups?->addMember($this->clubId(), $groupId, $member->getId(), preg_match('/^\d{4}-\d{2}-\d{2}$/', $joined) ? $joined : date('Y-m-d'));
+                }
+                return $member;
+            });
             return new JSONResponse([
                 'status' => 'ok',
                 'data' => $this->present($member)
@@ -536,8 +542,10 @@ class MemberController extends Controller {
 
             $custom = $this->readCustomFields(false);
             $this->checkPayerScope($data);
-            $member = $this->memberService->update($this->clubId(), (int)$id, $data, $this->ifMatch());
-            $this->customFields?->saveValues($this->clubId(), $member->getId(), $custom);
+            $this->memberService->atomically(function () use ($id, $data, $custom): void {
+                $this->memberService->update($this->clubId(), (int)$id, $data, $this->ifMatch());
+                $this->customFields?->saveValues($this->clubId(), (int)$id, $custom);
+            });
             // read back, so the revision is the one the next GET reports
             $member = $this->memberService->find($this->clubId(), (int)$id);
             return $this->withRevision(new JSONResponse([
@@ -678,9 +686,17 @@ class MemberController extends Controller {
     public function destroy($id) {
         try {
             $this->checkScope((int)$id, 'verein.member.manage');
-            $this->memberService->remove($this->clubId(), (int)$id);
-            // the club's own fields belong to the membership
-            $this->customFields?->deleteForMember($this->clubId(), (int)$id);
+            // removing ends the rights derived from the membership, like a leave date (lockedFields())
+            $member = $this->memberService->find($this->clubId(), (int)$id);
+            if ((string)$member->getUserId() !== '' && !$this->canManageRoles()) {
+                throw new \OCA\Verein\Exception\PermissionDeniedException($this->l->t('The member is linked to an account, so only someone allowed to manage roles can remove them'));
+            }
+            $cancelFees = in_array($this->request->getParam('cancelFees', false), ['1', 1, 'true', true], true);
+            $this->memberService->atomically(function () use ($id, $cancelFees): void {
+                $this->memberService->remove($this->clubId(), (int)$id, $cancelFees);
+                // the club's own fields belong to the membership
+                $this->customFields?->deleteForMember($this->clubId(), (int)$id);
+            });
             return new JSONResponse([
                 'status' => 'ok',
                 'message' => $this->l->t('Member deleted')
@@ -776,8 +792,11 @@ class MemberController extends Controller {
         try {
             $this->memberService->find($this->clubId(), (int)$id);
             $this->checkScope((int)$id);
-            $member = $this->memberService->anonymize((int)$id);
-            $this->customFields?->deleteForPerson((int)$id);
+            $member = $this->memberService->atomically(function () use ($id) {
+                $member = $this->memberService->anonymize((int)$id);
+                $this->customFields?->deleteForPerson((int)$id);
+                return $member;
+            });
             return new JSONResponse(['status' => 'ok', 'data' => $this->present($member)]);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);

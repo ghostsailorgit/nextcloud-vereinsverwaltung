@@ -8,11 +8,6 @@
  * Globale CSS-Variablen und Theme-Unterstützung
  */
 
-// Responsive Breakpoints (global)
-$breakpoint-desktop: 1024px;
-$breakpoint-tablet: 768px;
-$breakpoint-mobile: 480px;
-
 :root {
   // Nextcloud-Standard-Farbvariablen (werden vom System überschrieben)
   --color-background: #{if(false, #ffffff, #f5f5f5)};
@@ -206,22 +201,6 @@ textarea {
  * Utility Classes
  */
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-.no-scroll {
-  overflow: hidden;
-}
-
 /* Hide Nextcloud skip links inside the app unless focused (accessibility preserved) */
 /* Global skip links hiding unless focused (preserve accessibility) */
 a.skip-navigation:not(:focus) {
@@ -245,75 +224,8 @@ a.skip-navigation:focus {
   z-index: 1000;
 }
 
-/* Placeholder chart containers styling */
-.chart-placeholders .chart-container.placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: 160px;
-  background: var(--color-background);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--border-radius-md);
-  padding: 1rem;
-  color: var(--color-text-secondary);
-}
-
-.chart-disabled-hint {
-  margin: 0.5rem 0 0;
-  font-size: var(--font-size-sm);
-  opacity: 0.85;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Responsive Display Utilities */
-@media (max-width: $breakpoint-tablet) {
-  .hide-tablet {
-    display: none !important;
-  }
-}
-
-@media (max-width: $breakpoint-mobile) {
-  .hide-mobile {
-    display: none !important;
-  }
-
-  .show-mobile-only {
-    display: block !important;
-  }
-}
-
-@media (min-width: ($breakpoint-tablet + 1px)) {
-  .show-mobile-only {
-    display: none !important;
-  }
-}
-
 /* Print Styles */
 @media print {
-  .no-print {
-    display: none !important;
-  }
-
   body {
     background: white;
     color: black;

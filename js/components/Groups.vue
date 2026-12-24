@@ -78,7 +78,7 @@
       <h4>{{ t('verein', 'Current members ({count})', { count: current.length }) }}</h4>
       <div v-if="current.length" class="table-scroll">
         <table>
-          <thead><tr><th>{{ t('verein', 'Member') }}</th><th>{{ t('verein', 'Date joined') }}</th><th v-if="editing.id && editingCurrent">{{ t('verein', 'Date left') }}</th><th v-if="canLinkFee">{{ t('verein', 'Fee category') }}</th><th v-if="canManage">{{ t('verein', 'Actions') }}</th></tr></thead>
+          <thead><tr><th>{{ t('verein', 'Member') }}</th><th>{{ t('verein', 'Date joined') }}</th><th v-if="showCurrentEnd">{{ t('verein', 'Date left') }}</th><th v-if="canLinkFee">{{ t('verein', 'Fee category') }}</th><th v-if="canManage">{{ t('verein', 'Actions') }}</th></tr></thead>
           <tbody>
             <tr v-for="p in current" :key="p.id">
               <td>{{ p.memberName }}</td>
@@ -92,7 +92,7 @@
               </template>
               <template v-else>
                 <td>{{ formatDate(p.joinedOn) }}</td>
-                <td v-if="editing.id && editingCurrent"></td>
+                <td v-if="showCurrentEnd">{{ p.leftOn ? formatDate(p.leftOn) : '–' }}</td>
                 <td v-if="canLinkFee">{{ p.feeRateId ? feeRateName(p.feeRateId) : t('verein', 'as the group') }}</td>
                 <td v-if="canManage">
                   <div class="row-actions">
@@ -185,13 +185,14 @@ export default {
     const editing = reactive({ id: null, joinedOn: '', leftOn: '', feeRate: null })
 
     // an open period of somebody who left the club belongs to the past, even without a date left
-    const isCurrent = (p) => !p.leftOn && !p.memberFormer
+    // the last day still counts, as in ClubGroupMember::isCurrent()
+    const isCurrent = (p) => (!p.leftOn || p.leftOn >= today()) && !p.memberFormer
     const current = computed(() => periods.value.filter(isCurrent))
     const earlier = computed(() => periods.value.filter(p => !isCurrent(p)))
-    const editingCurrent = computed(() => current.value.some(p => p.id === editing.id))
+    const showCurrentEnd = computed(() => current.value.some(p => p.leftOn || p.id === editing.id))
 
     const memberOptions = computed(() => {
-      const inGroup = new Set(current.value.map(p => p.memberId))
+      const inGroup = new Set(current.value.filter(p => !p.leftOn).map(p => p.memberId))
       return members.value
         .filter(m => !m.isFormer && !inGroup.has(m.id))
         .map(m => ({ id: m.id, label: m.fullName }))
@@ -297,7 +298,7 @@ export default {
     })
 
     return {
-      t, formatDate, canManage, canDefine, canLinkFee, feeRateOptions, feeRateName, groups, loaded, busy, showForm, form, selected, adding, editing, current, earlier, editingCurrent, memberOptions,
+      t, formatDate, canManage, canDefine, canLinkFee, feeRateOptions, feeRateName, groups, loaded, busy, showForm, form, selected, adding, editing, current, earlier, showCurrentEnd, memberOptions,
       open, startAdd, startEdit, saveGroup, removeGroup, addMembers, startEditPeriod, startEnd, savePeriod, removePeriod,
     }
   },

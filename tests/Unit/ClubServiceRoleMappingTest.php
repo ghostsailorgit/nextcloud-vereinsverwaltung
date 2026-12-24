@@ -54,6 +54,22 @@ class ClubServiceRoleMappingTest extends TestCase {
         $service->delete(1);
     }
 
+    public function testAFailureWhileDeletingAClubRollsEverythingBack(): void {
+        $clubs = $this->createMock(ClubMapper::class);
+        $clubs->method('find')->willReturn($this->club(null));
+        $clubs->method('delete')->willThrowException(new \RuntimeException('database gone'));
+        $db = $this->createMock(\OCP\IDBConnection::class);
+        $db->expects($this->once())->method('beginTransaction');
+        $db->expects($this->once())->method('rollBack');
+        $db->expects($this->never())->method('commit');
+        $service = new ClubService($clubs, $this->createMock(ClubAccountMapper::class), $this->createMock(MembershipMapper::class),
+            $this->createMock(UserRoleMapper::class), $this->createMock(RoleService::class), new ValidationService(),
+            $this->createMock(RoleMapper::class), $this->createMock(FeeRateMapper::class), db: $db);
+
+        $this->expectExceptionMessage('database gone');
+        $service->delete(1);
+    }
+
     public function testAnUnchangedMappingIsNotLogged(): void {
         $audit = $this->createMock(AuditLogService::class);
         $audit->expects($this->never())->method('record');

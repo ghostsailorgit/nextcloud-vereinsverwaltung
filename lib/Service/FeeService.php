@@ -6,14 +6,17 @@
  */
 namespace OCA\Verein\Service;
 
+use OCA\Verein\Exception\ConflictException;
 use OCA\Verein\Exception\NotFoundException;
 use OCA\Verein\Exception\ValidationException;
+use OCA\Verein\Db\ClubMapper;
 use OCA\Verein\Db\Fee;
 use OCA\Verein\Db\FeeMapper;
 use OCA\Verein\Db\Membership;
 use OCA\Verein\Db\MembershipMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCA\Verein\L10n\SourceL10n;
+use OCP\IDBConnection;
 use OCP\IL10N;
 
 /**
@@ -28,7 +31,9 @@ class FeeService {
         private MembershipMapper $membershipMapper,
         private ?AuditLogService $auditLog = null,
         private ?Clock $clock = null,
-        ?IL10N $l10n = null
+        ?IL10N $l10n = null,
+        private ?IDBConnection $db = null,
+        private ?ClubMapper $clubs = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -62,7 +67,7 @@ class FeeService {
         $fee->setClubId($clubId);
         $fee->setMemberId($memberId);
         $fee->setAmount($amount);
-        $fee->setStatus($status);
+        $this->applyStatus($fee, $status);
         $fee->setDueDate($dueDate);
         $fee->setDescription($description);
         $fee->setCreatedAt(date('Y-m-d H:i:s'));
@@ -72,6 +77,10 @@ class FeeService {
         return $fee;
     }
 
+    /**
+     * @param string|null $expectedRevision Fee::revision() the form was filled with; null = no check
+     * @throws ConflictException if the fee changed since then (e.g. paid by link or exported for SEPA)
+     */
     public function update(
         int $clubId,
         int $id,
@@ -79,9 +88,27 @@ class FeeService {
         float $amount,
         string $status,
         string $dueDate,
-        ?string $description = null
+        ?string $description = null,
+        ?string $expectedRevision = null
     ): Fee {
+        $this->db?->beginTransaction();
+        try {
+            // the SEPA export and the payment links lock the club too, so nothing changes between check and write
+            $this->clubs?->lockForUpdate($clubId);
+            $fee = $this->doUpdate($clubId, $id, $memberId, $amount, $status, $dueDate, $description, $expectedRevision);
+            $this->db?->commit();
+            return $fee;
+        } catch (\Throwable $e) {
+            $this->db?->rollBack();
+            throw $e;
+        }
+    }
+
+    private function doUpdate(int $clubId, int $id, int $memberId, float $amount, string $status, string $dueDate, ?string $description, ?string $expectedRevision): Fee {
         $fee = $this->find($clubId, $id);
+        if ($expectedRevision !== null && !hash_equals($fee->revision(), $expectedRevision)) {
+            throw new ConflictException($this->l->t('The fee was changed in the meantime. Please check it and try again.'));
+        }
         $before = $fee->jsonSerialize();
         // a fee of someone who has left the club stays editable (e.g. it was paid after all)
         if ($memberId !== $fee->getMemberId()) {
@@ -90,7 +117,7 @@ class FeeService {
 
         $fee->setMemberId($memberId);
         $fee->setAmount($amount);
-        $fee->setStatus($status);
+        $this->applyStatus($fee, $status);
         $fee->setDueDate($dueDate);
         $fee->setDescription($description);
         $fee->setUpdatedAt(date('Y-m-d H:i:s'));
@@ -102,6 +129,16 @@ class FeeService {
             }
         }
         return $fee;
+    }
+
+    /** The payment date belongs to the status "paid", as in FeeMapper::markPaidInClub(). */
+    private function applyStatus(Fee $fee, string $status): void {
+        if ($status !== 'paid') {
+            $fee->setPaidDate(null);
+        } elseif ($fee->getPaidDate() === null) {
+            $fee->setPaidDate(Clock::nowOf($this->clock)->format('Y-m-d H:i:s'));
+        }
+        $fee->setStatus($status);
     }
 
     public function delete(int $clubId, int $id): Fee {
@@ -122,7 +159,7 @@ class FeeService {
         if ($ids === []) {
             return 0;
         }
-        $count = $this->mapper->markPaidInClub($clubId, $ids, date('Y-m-d H:i:s'));
+        $count = $this->mapper->markPaidInClub($clubId, $ids, Clock::nowOf($this->clock)->format('Y-m-d H:i:s'));
         if ($count > 0) {
             $this->auditLog?->record($clubId, 'fee', 0, 'mark_paid', ['ids' => $ids, 'count' => $count]);
         }

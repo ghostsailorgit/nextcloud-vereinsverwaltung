@@ -216,10 +216,9 @@ class SepaService {
         if ($ids === []) {
             return 0;
         }
-        $now = date('Y-m-d H:i:s');
         return $paid
-            ? $this->feeMapper->markPaidInClub($clubId, $ids, $now, ['collecting'])
-            : $this->feeMapper->moveStatusInClub($clubId, $ids, ['collecting'], 'open', $now);
+            ? $this->feeMapper->markPaidInClub($clubId, $ids, Clock::nowOf($this->clock)->format('Y-m-d H:i:s'), ['collecting'])
+            : $this->feeMapper->moveStatusInClub($clubId, $ids, ['collecting'], 'open', date('Y-m-d H:i:s'));
     }
 
     /** Unique per file: banks reject a message id they have already seen. */

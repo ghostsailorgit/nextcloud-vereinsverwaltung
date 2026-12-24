@@ -209,6 +209,30 @@ class DunningServiceTest extends TestCase {
         $this->service->plan(self::CLUB, 14, 14, self::TODAY);
     }
 
+    /** Two runs at once would otherwise both plan before either wrote, and everybody would get two letters. */
+    public function testRunLocksTheClubBeforeItPlans(): void {
+        $order = [];
+        $this->db->method('beginTransaction')->willReturnCallback(function () use (&$order): void {
+            $order[] = 'begin';
+        });
+        $clubs = $this->createMock(ClubMapper::class);
+        $clubs->method('lockForUpdate')->with(self::CLUB)->willReturnCallback(function () use (&$order): void {
+            $order[] = 'lock';
+        });
+        $fees = $this->createMock(FeeMapper::class);
+        $fees->method('findByClub')->willReturnCallback(function () use (&$order): array {
+            $order[] = 'plan';
+            return [];
+        });
+        $deps = $this->deps;
+        $deps[0] = $fees;
+        $deps[2] = $clubs;
+
+        (new DunningService(...$deps))->run(self::CLUB, 14, 14, self::TODAY);
+
+        $this->assertSame(['begin', 'lock', 'plan'], $order);
+    }
+
     public function testRunRaisesEachLevelInOneStatementInsideATransactionAndLogsIt(): void {
         $this->member(10, 'Neu', 'Gemahnt');
         $this->member(11, 'Zweite', 'Stufe');

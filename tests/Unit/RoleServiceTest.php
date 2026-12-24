@@ -127,6 +127,27 @@ class RoleServiceTest extends TestCase {
         $this->assertFalse($this->service->userHasPermission('bob', 'verein.role.manage', null));
     }
 
+    /** A new account with the same name must get neither the roles nor the person of the deleted one. */
+    public function testADeletedAccountLeavesNoRolesAndNoLinkBehind(): void {
+        $this->role(1, ['verein.member.view']);
+        $this->assign('max', 1, 10);
+        $this->assign('max', 1, 11);
+        $this->assign('anna', 1, 10);
+        $person = $this->person(6, 'max');
+        $this->linkedPerson('max', $person, $this->membershipIn(6, 10, 'member'));
+        $removed = [];
+        $this->userRoleMapper->method('deleteByUserAndClub')->willReturnCallback(function (string $uid, int $club) use (&$removed): int {
+            $removed[] = [$uid, $club];
+            return 1;
+        });
+        $this->memberMapper->expects($this->once())->method('update')->with($person)->willReturnArgument(0);
+
+        $this->service->forgetUser('max');
+
+        $this->assertSame([['max', 10], ['max', 11]], $removed);
+        $this->assertNull($person->getUserId());
+    }
+
     public function testUserWithoutAnyRoleHasNothing(): void {
         $this->assertFalse($this->service->userHasPermission('nobody', 'verein.member.view', 1));
         $this->assertFalse($this->service->userHasPermission('nobody', 'verein.member.view', null));

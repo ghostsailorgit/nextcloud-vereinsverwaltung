@@ -18,7 +18,6 @@ use OCA\Verein\Service\MemberService;
 use OCA\Verein\Service\FeeService;
 use OCA\Verein\Service\Export\CsvExporter;
 use OCA\Verein\Service\Export\PdfExporter;
-use Psr\Log\LoggerInterface;
 
 /**
  * Export Controller
@@ -31,7 +30,6 @@ class ExportController extends Controller {
     private FeeService $feeService;
     private CsvExporter $csvExporter;
     private PdfExporter $pdfExporter;
-    private LoggerInterface $logger;
 
     public function __construct(
         string $appName,
@@ -40,7 +38,6 @@ class ExportController extends Controller {
         FeeService $feeService,
         CsvExporter $csvExporter,
         PdfExporter $pdfExporter,
-        LoggerInterface $logger,
         private ?\OCA\Verein\Service\CustomFieldService $customFields = null,
         private ?\OCA\Verein\Service\RBAC\RoleService $roles = null,
         private ?\OCP\IUserSession $userSession = null,
@@ -51,7 +48,6 @@ class ExportController extends Controller {
         $this->feeService = $feeService;
         $this->csvExporter = $csvExporter;
         $this->pdfExporter = $pdfExporter;
-        $this->logger = $logger;
     }
 
     /**
@@ -88,19 +84,7 @@ class ExportController extends Controller {
             }
             $result = $this->csvExporter->export($formatted['data'], $formatted['headers'], 'members');
 
-            $response = new DataDownloadResponse(
-                $result['content'],
-                $result['filename'],
-                $result['mimeType']
-            );
-
-            // Set Content-Disposition header for proper download
-            $response->addHeader(
-                'Content-Disposition',
-                'attachment; filename="' . $result['filename'] . '"'
-            );
-
-            return $response;
+            return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -123,19 +107,7 @@ class ExportController extends Controller {
             // Export to PDF
             $result = $this->pdfExporter->exportMembers($members);
 
-            $response = new DataDownloadResponse(
-                $result['content'],
-                $result['filename'],
-                $result['mimeType']
-            );
-
-            // Set Content-Disposition header for proper download
-            $response->addHeader(
-                'Content-Disposition',
-                'attachment; filename="' . $result['filename'] . '"'
-            );
-
-            return $response;
+            return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -158,19 +130,7 @@ class ExportController extends Controller {
             $formatted = $this->csvExporter->formatFees($fees);
             $result = $this->csvExporter->export($formatted['data'], $formatted['headers'], 'fees');
 
-            $response = new DataDownloadResponse(
-                $result['content'],
-                $result['filename'],
-                $result['mimeType']
-            );
-
-            // Set Content-Disposition header for proper download
-            $response->addHeader(
-                'Content-Disposition',
-                'attachment; filename="' . $result['filename'] . '"'
-            );
-
-            return $response;
+            return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
@@ -192,19 +152,7 @@ class ExportController extends Controller {
             // Export to PDF
             $result = $this->pdfExporter->exportFees($fees);
 
-            $response = new DataDownloadResponse(
-                $result['content'],
-                $result['filename'],
-                $result['mimeType']
-            );
-
-            // Set Content-Disposition header for proper download
-            $response->addHeader(
-                'Content-Disposition',
-                'attachment; filename="' . $result['filename'] . '"'
-            );
-
-            return $response;
+            return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }

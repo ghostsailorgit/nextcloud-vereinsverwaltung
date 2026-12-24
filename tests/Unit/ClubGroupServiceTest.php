@@ -253,6 +253,16 @@ class ClubGroupServiceTest extends TestCase {
         ];
     }
 
+    /** The same rule as MemberScope: a stay counts up to and including its last day. */
+    public function testAStayCountsUntilItsLastDay(): void {
+        $g = $this->group();
+        $this->service->addMember(self::CLUB, $g->getId(), 10, '2025-01-01', date('Y-m-d'));
+        $this->service->addMember(self::CLUB, $g->getId(), 11, '2025-01-01', date('Y-m-d', strtotime('-2 days')));
+
+        $this->assertSame(1, $this->service->list(self::CLUB)[0]['currentMembers']);
+        $this->assertSame([10], array_keys($this->service->currentGroupNames(self::CLUB)));
+    }
+
     public function testSomebodyWhoLeftTheClubIsNotCurrentButStaysOnRecord(): void {
         $g = $this->group();
         $this->service->addMember(self::CLUB, $g->getId(), 12, '2019-01-01');

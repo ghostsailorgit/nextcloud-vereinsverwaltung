@@ -58,15 +58,6 @@ export const api = {
   getMember(id) {
     return instance.get(`members/${id}`)
   },
-  createMember(data) {
-    return instance.post('members', data)
-  },
-  updateMember(id, data) {
-    return instance.put(`members/${id}`, data)
-  },
-  deleteMember(id) {
-    return instance.delete(`members/${id}`)
-  },
 
   // Statistics
   getMemberStatistics() {
@@ -77,9 +68,6 @@ export const api = {
   },
 
   // Clubs (club administration - not scoped to the selected club)
-  getClubs() {
-    return instance.get('clubs')
-  },
   createClub(data) {
     return instance.post('clubs', data)
   },
@@ -97,23 +85,6 @@ export const api = {
   },
   deleteClubAccount(clubId, accountId) {
     return instance.delete(`clubs/${clubId}/accounts/${accountId}`)
-  },
-
-  // Fees
-  getFees() {
-    return instance.get('finance')
-  },
-  getFee(id) {
-    return instance.get(`finance/${id}`)
-  },
-  createFee(data) {
-    return instance.post('finance', data)
-  },
-  updateFee(id, data) {
-    return instance.put(`finance/${id}`, data)
-  },
-  deleteFee(id) {
-    return instance.delete(`finance/${id}`)
   },
 
   // Generic methods for component flexibility

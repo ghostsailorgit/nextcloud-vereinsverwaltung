@@ -67,7 +67,7 @@ class BackupService {
 
     private const FOLDER = 'backups';
     /** Largest backup file accepted as an upload, and largest content once unpacked (a small file can unpack to a lot). */
-    public const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+    public const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
     public const MAX_UNPACKED_BYTES = 200 * 1024 * 1024;
     private const NAME_PATTERN = '/^verein-backup-(\d{8})-(\d{6})\.json\.gz$/';
 
@@ -312,7 +312,10 @@ class BackupService {
     public function currentCounts(): array {
         $counts = [];
         foreach (self::TABLES as $table) {
-            $counts[$table] = count($this->dumpTable($table));
+            $qb = $this->db->getQueryBuilder();
+            $result = $qb->select($qb->func()->count('*', 'n'))->from($table)->executeQuery();
+            $counts[$table] = (int)$result->fetchOne();
+            $result->closeCursor();
         }
         return $counts;
     }

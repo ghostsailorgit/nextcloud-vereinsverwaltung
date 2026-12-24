@@ -187,6 +187,23 @@ class BackupServiceTest extends TestCase {
         $this->assertCount(count(BackupService::ADMIN_ONLY_TABLES), $kept);
     }
 
+    public function testCountingDoesNotLoadTheTables(): void {
+        $result = $this->createMock(\OCP\DB\IResult::class);
+        $result->expects($this->never())->method('fetchAll');
+        $result->method('fetchOne')->willReturn('3');
+        $qb = $this->createMock(\OCP\DB\QueryBuilder\IQueryBuilder::class);
+        $qb->method('select')->willReturnSelf();
+        $qb->method('from')->willReturnSelf();
+        $qb->method('func')->willReturn($this->createMock(\OCP\DB\QueryBuilder\IFunctionBuilder::class));
+        $qb->method('executeQuery')->willReturn($result);
+        $db = $this->createMock(IDBConnection::class);
+        $db->method('getQueryBuilder')->willReturn($qb);
+        $service = new BackupService($db, $this->createMock(IAppDataFactory::class), $this->createMock(IAppManager::class),
+            $this->createMock(ITimeFactory::class), $this->createMock(LoggerInterface::class));
+
+        $this->assertSame(array_fill_keys(BackupService::TABLES, 3), $service->currentCounts());
+    }
+
     /**
      * @dataProvider brokenBackups
      */
@@ -220,6 +237,7 @@ class BackupServiceTest extends TestCase {
         foreach (['select', 'from', 'delete', 'insert', 'setValue'] as $m) {
             $qb->method($m)->willReturnSelf();
         }
+        $qb->method('func')->willReturn($this->createMock(\OCP\DB\QueryBuilder\IFunctionBuilder::class));
         $qb->method('createNamedParameter')->willReturn(':p');
         $qb->method('executeQuery')->willReturn($result);
         $qb->method('executeStatement')->willReturnCallback(function () use (&$calls, $failOnStatement) {

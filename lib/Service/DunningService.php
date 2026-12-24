@@ -184,18 +184,19 @@ class DunningService {
      * @throws ValidationException
      */
     public function run(int $clubId, int $overdueDays = 14, int $intervalDays = 14, ?string $today = null): array {
-        $plan = $this->plan($clubId, $overdueDays, $intervalDays, $today);
         $now = ($today ?? Clock::todayOf($this->clock)) . ' ' . Clock::nowOf($this->clock)->format('H:i:s');
-
-        $idsByLevel = [];
-        foreach ($plan['included'] as $letter) {
-            foreach ($letter['fees'] as $fee) {
-                $idsByLevel[$letter['level']][] = $fee['id'];
-            }
-        }
 
         $this->db->beginTransaction();
         try {
+            // one run per club at a time, planned only after the lock, as in FeeRunService::run()
+            $this->clubs->lockForUpdate($clubId);
+            $plan = $this->plan($clubId, $overdueDays, $intervalDays, $today);
+            $idsByLevel = [];
+            foreach ($plan['included'] as $letter) {
+                foreach ($letter['fees'] as $fee) {
+                    $idsByLevel[$letter['level']][] = $fee['id'];
+                }
+            }
             foreach ($idsByLevel as $level => $ids) {
                 $this->fees->markDunnedInClub($clubId, $ids, (int)$level, $now);
             }

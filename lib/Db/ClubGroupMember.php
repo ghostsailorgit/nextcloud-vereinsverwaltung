@@ -41,6 +41,11 @@ class ClubGroupMember extends Entity implements JsonSerializable {
         $this->addType('feeRateId', 'integer');
     }
 
+    /** The last day still counts. */
+    public function isCurrent(string $today): bool {
+        return $this->leftOn === null || $this->leftOn === '' || $this->leftOn >= $today;
+    }
+
     public function jsonSerialize(): array {
         return [
             'id' => $this->id,

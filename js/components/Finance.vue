@@ -9,11 +9,11 @@
     <div class="stats-section">
       <div class="stat-card">
         <div class="stat-label">{{ t('verein', 'Total outstanding') }}</div>
-        <div class="stat-value">{{ formatMoney(totalOutstanding) }}</div>
+        <div class="stat-value">{{ formatMoney(totals.outstanding) }}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">{{ t('verein', 'Paid') }}</div>
-        <div class="stat-value">{{ formatMoney(totalPaid) }}</div>
+        <div class="stat-value">{{ formatMoney(totals.paid) }}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">{{ t('verein', 'Number of fees') }}</div>
@@ -170,6 +170,7 @@ import { showSuccess, showError } from '@nextcloud/dialogs'
 import { extractErrorMessage } from '../errorMessage'
 import { t } from '@nextcloud/l10n'
 import { formatMoney, formatDate } from '../format'
+import { feeTotals } from '../feeTotals'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -277,6 +278,11 @@ export default {
       } catch (error) {
         console.error('Error updating fee:', error)
         showError(extractErrorMessage(error, t('verein', 'Error updating the fee')))
+        if (error.response?.status === 412) {
+          // changed in the meantime: show what it is now
+          editingId.value = null
+          await fetchFees()
+        }
       } finally {
         loading.value = false
       }
@@ -323,17 +329,7 @@ export default {
       })
     })
 
-    const totalOutstanding = computed(() => {
-      return fees.value
-        .filter(f => f.status !== 'paid')
-        .reduce((sum, f) => sum + (f.amount || 0), 0)
-    })
-
-    const totalPaid = computed(() => {
-      return fees.value
-        .filter(f => f.status === 'paid')
-        .reduce((sum, f) => sum + (f.amount || 0), 0)
-    })
+    const totals = computed(() => feeTotals(fees.value))
 
     // Export is handled by <ExportButtons /> now
 
@@ -352,8 +348,7 @@ export default {
       formData,
       editData,
       statusOptions,
-      totalOutstanding,
-      totalPaid,
+      totals,
       addFee,
       startEdit,
       saveEdit,

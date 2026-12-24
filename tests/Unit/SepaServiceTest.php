@@ -724,7 +724,7 @@ class SepaServiceTest extends TestCase {
         $runs->method('findInClub')->willReturn($this->sepaRun(5, [10, 11]));
         $runs->method('findNewerInClub')->willReturn([]);
         $this->fees->expects($this->once())->method('markPaidInClub')
-            ->with(self::CLUB, [10, 11], $this->anything(), ['collecting'])->willReturn(2);
+            ->with(self::CLUB, [10, 11], $this->clock->now()->format('Y-m-d H:i:s'), ['collecting'])->willReturn(2);
 
         $this->assertSame(2, $service->closeCollection(self::CLUB, 5, true));
     }

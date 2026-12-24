@@ -97,6 +97,7 @@ OC.L10N.register(
         "CSV export failed": "CSV-Export fehlgeschlagen",
         "Calendar groups": "Kalendergruppen",
         "Cancel": "Abbrechen",
+        "Cancel the open fees (they are neither collected nor reminded any more)": "Offene Beiträge stornieren (sie werden weder eingezogen noch gemahnt)",
         "Canceled": "Storniert",
         "Changes": "Änderungen",
         "Charged once, in the fee run of the year a member joins.": "Wird einmalig im Beitragslauf des Eintrittsjahres berechnet.",
@@ -105,7 +106,6 @@ OC.L10N.register(
         "Choose signed SEPA mandate": "Unterschriebenes SEPA-Mandat wählen",
         "City": "Ort",
         "Clear search": "Suche löschen",
-        "Close": "Schließen",
         "Close import": "Import schließen",
         "Club": "Verein",
         "Club (clubId) is missing": "Verein (clubId) fehlt",
@@ -223,7 +223,6 @@ OC.L10N.register(
         "Empty: the earliest possible date. Set a date if you announce the collection in advance – the file then uses the same date.": "Leer: das frühestmögliche Datum. Setze ein Datum, wenn du den Einzug vorher ankündigst – die Datei nutzt dann dasselbe Datum.",
         "End": "Beenden",
         "Enter a name or account name": "Name oder Kontoname eingeben",
-        "Error": "Fehler",
         "Error activating the member": "Fehler beim Aktivieren des Mitglieds",
         "Error adding the fee": "Fehler beim Hinzufügen des Beitrags",
         "Error assigning the role": "Fehler beim Zuweisen der Rolle",
@@ -246,7 +245,6 @@ OC.L10N.register(
         "Error saving the role": "Fehler beim Speichern der Rolle",
         "Error searching accounts": "Fehler bei der Kontosuche",
         "Error updating the fee": "Fehler beim Aktualisieren des Beitrags",
-        "Error while loading": "Fehler beim Laden",
         "Error: ": "Fehler: ",
         "Events": "Termine",
         "Export finances": "Finanzen exportieren",
@@ -304,7 +302,6 @@ OC.L10N.register(
         "Import aborted": "Import abgebrochen",
         "Import members": "Mitglieder importieren",
         "Import members from CSV": "Mitglieder aus CSV importieren",
-        "Information": "Information",
         "Internal error. The details are in the Nextcloud log.": "Interner Fehler. Einzelheiten stehen im Nextcloud-Log.",
         "Invalid role": "Ungültige Rolle",
         "Invalid status": "Ungültiger Status",
@@ -369,7 +366,6 @@ OC.L10N.register(
         "Membership fee %s": "Mitgliedsbeitrag %s",
         "Membership fee {year}": "Mitgliedsbeitrag {year}",
         "Membership report for the sports federation": "Bestandsmeldung an den Sportverband",
-        "Message": "Nachricht",
         "Minimum days since the last letter": "Mindestabstand zum letzten Schreiben (Tage)",
         "Missing permission: %s": "Fehlende Berechtigung: %s",
         "Month is invalid": "Der Monat ist ungültig",
@@ -503,7 +499,7 @@ OC.L10N.register(
         "Remove from club": "Aus Verein entfernen",
         "Remove from the club": "Aus dem Verein entfernen",
         "Remove personal data irreversibly (only once the person has left every club or is deceased)": "Personenbezogene Daten unwiderruflich entfernen (nur wenn die Person überall ausgetreten oder verstorben ist)",
-        "Remove this member from the club? Paid fees stay on record in the fee list, open fees are canceled; the person remains in other clubs.": "Soll dieses Mitglied aus dem Verein entfernt werden? Bezahlte Beiträge bleiben als Nachweis in der Beitragsliste, offene werden storniert; in anderen Vereinen bleibt die Person erhalten.",
+        "Remove {name} from the club? Paid fees stay on record in the fee list; the person remains in other clubs.": "Soll {name} aus dem Verein entfernt werden? Bezahlte Beiträge bleiben als Nachweis in der Beitragsliste; in anderen Vereinen bleibt die Person erhalten.",
         "Replaced or removed:": "Ersetzt bzw. entfernt werden:",
         "Replaces “Membership fee …” on the fee and the direct debit. {period} is replaced by the billing period.": "Ersetzt „Mitgliedsbeitrag …“ am Beitrag und in der Lastschrift. {zeitraum} wird durch den Abrechnungszeitraum ersetzt.",
         "Reply-to address": "Antwortadresse",
@@ -556,7 +552,6 @@ OC.L10N.register(
         "Status must be unpaid, paid, overdue or canceled": "Status muss open, paid, overdue oder cancelled sein",
         "Street": "Straße",
         "Subject": "Betreff",
-        "Success": "Erfolg",
         "System": "System",
         "Team folder": "Team-Ordner",
         "Team folder in Files": "Team-Ordner in Nextcloud Files",
@@ -656,7 +651,6 @@ OC.L10N.register(
         "View finances": "Finanzen ansehen",
         "View members": "Mitglieder ansehen",
         "View the audit log": "Protokoll ansehen",
-        "Warning": "Warnung",
         "We will collect the following amounts from your account by SEPA direct debit:": "wir ziehen die folgenden Beträge per SEPA-Lastschrift von deinem Konto ein:",
         "What": "Was",
         "Who": "Wer",
@@ -735,6 +729,10 @@ OC.L10N.register(
         "_%n letter, total {total}_::_%n letters, total {total}_": [
             "%n Schreiben über zusammen {total}",
             "%n Schreiben über zusammen {total}"
+        ],
+        "_The member has %n open fee._::_The member has %n open fees._": [
+            "Das Mitglied hat %n offenen Beitrag.",
+            "Das Mitglied hat %n offene Beiträge."
         ],
         "_%n letter_::_%n letters_": [
             "%n Schreiben",
@@ -1000,7 +998,6 @@ OC.L10N.register(
         "The backup was made with a newer version of the app (%1$s, installed: %2$s). Update the app first.": "Die Sicherung stammt aus einer neueren Version der App (%1$s, installiert: %2$s). Bitte zuerst die App aktualisieren.",
         "The file is not a valid backup of this app": "Die Datei ist keine gültige Sicherung dieser App",
         "No backup file was uploaded": "Es wurde keine Sicherungsdatei hochgeladen",
-        "The file is too large for a backup of this app": "Die Datei ist zu groß für eine Sicherung dieser App",
         "The restore failed, nothing was changed. The details are in the Nextcloud log.": "Die Wiederherstellung ist fehlgeschlagen, es wurde nichts geändert. Details stehen im Nextcloud-Protokoll.",
         "Member number": "Mitgliedsnummer",
         "optional": "optional",
@@ -1176,6 +1173,8 @@ OC.L10N.register(
         "The member was changed by someone else in the meantime. Please reload and try again.": "Das Mitglied wurde inzwischen von jemand anderem geändert. Bitte neu laden und erneut versuchen.",
         "leaveDate is required": "leaveDate fehlt",
         "The member is linked to an account, so only someone allowed to manage roles can change the date left": "Das Mitglied ist mit einem Konto verknüpft, daher darf das Austrittsdatum nur ändern, wer Rollen verwalten darf",
+        "The member is linked to an account, so only someone allowed to manage roles can remove them": "Das Mitglied ist mit einem Konto verknüpft, daher darf es nur entfernen, wer Rollen verwalten darf",
+        "The member still has open fees: confirm that they are canceled to remove the member": "Das Mitglied hat noch offene Beiträge: Bestätige, dass sie storniert werden, um das Mitglied zu entfernen",
         "An anonymized person cannot get a photo": "Eine anonymisierte Person kann kein Foto bekommen",
         "JPEG or PNG up to 5 MB, stored reduced to 512 pixels without location or camera data. Photo changes are saved right away.": "JPEG oder PNG bis 5 MB, gespeichert verkleinert auf 512 Pixel ohne Standort- und Kameradaten. Änderungen am Foto werden sofort gespeichert.",
         "No photo": "Kein Foto",
@@ -1253,7 +1252,9 @@ OC.L10N.register(
         "Select all shown": "Alle angezeigten auswählen",
         "Clear selection": "Auswahl aufheben",
         "Change selected": "Ausgewählte ändern",
-        "Select {name}": "{name} auswählen"
+        "Select {name}": "{name} auswählen",
+        "The fee was changed in the meantime. Please check it and try again.": "Der Beitrag wurde inzwischen geändert. Bitte prüfen und erneut versuchen.",
+        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Die Datei ist zu groß zum Hochladen. Ein Administrator kann sie auf dem Server mit „occ verein:backup:restore“ und dem Pfad der Datei wiederherstellen."
     },
     "nplurals=2; plural=(n != 1);"
 );

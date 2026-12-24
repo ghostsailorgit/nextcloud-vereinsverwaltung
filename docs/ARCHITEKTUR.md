@@ -29,7 +29,7 @@ Verein ──< Mitgliedschaft >── Person ── (optional) Nextcloud-Konto
 | `verein_clubs.offices` / `verein_memberships.office` | Ämter: Liste des Vereins (JSON) und das Amt einer Mitgliedschaft (muss in der Liste stehen, wird in deren Schreibweise gespeichert). Reine Bezeichnung ohne Rechte. |
 | `verein_user_roles` | wer hat welche Rolle in welchem Verein; `group_ids` (JSON, leer = ganzer Verein): nur für die Mitglieder dieser Gruppen (Abteilungsleitungen). Eine solche Zuweisung gibt nur `verein.member.view`/`verein.member.manage` weiter (`RoleService::SCOPABLE_PERMISSIONS`), und zwar für alle, die gerade in einer der Gruppen sind; `MemberScope` filtert Mitgliederliste, Einzelansicht, Gruppen, Statistik, Exporte, Datenauskunft und Bestandsmeldung, alles andere (Gruppen anlegen, Import, Übernahme aus anderen Vereinen) braucht das Recht für den ganzen Verein. |
 | `verein_groups` | Gruppen eines Vereins, z. B. Trainingsgruppen (keine Nextcloud-Gruppen, die meisten Mitglieder haben kein Konto); `fee_rate_id`: Beitragskategorie, die Mitglieder der Gruppe zusätzlich zahlen |
-| `verein_group_members` | je Aufenthalt eines Mitglieds in einer Gruppe eine Zeile mit Ein- und Austritt; Zeiträume derselben Person in derselben Gruppe dürfen sich nicht überschneiden; `fee_rate_id`: eigene Beitragskategorie des Mitglieds in dieser Gruppe statt der der Gruppe (leer = die der Gruppe) |
+| `verein_group_members` | je Aufenthalt eines Mitglieds in einer Gruppe eine Zeile mit Ein- und Austritt; Zeiträume derselben Person in derselben Gruppe dürfen sich nicht überschneiden; der letzte Tag zählt noch mit (`ClubGroupMember::isCurrent()`, für Anzeige, Zählung und Rechte der Abteilungsleitungen gleich); `fee_rate_id`: eigene Beitragskategorie des Mitglieds in dieser Gruppe statt der der Gruppe (leer = die der Gruppe) |
 | `verein_custom_fields` | Eigene Felder eines Vereins: Name, Art (`text`, `longtext`, `number`, `date`, `select`, `multiselect`, `checkbox`), Auswahlmöglichkeiten (JSON), `option_colors` (JSON: Möglichkeit → Farbname aus `CustomField::COLORS`, wie die Farbe aussieht, legt `ChoiceLabels.vue` fest), Pflichtfeld, in der Liste anzeigen, Reihenfolge, `section_id` (leer = kein Bereich) |
 | `verein_custom_sections` | Bereiche der eigenen Felder: Name, Reihenfolge, `view_roles`/`edit_roles` (Rollen-IDs als JSON). Felder eines Bereichs sehen nur Rollen aus einer der beiden Listen, ändern nur Rollen aus `edit_roles` (plus `verein.member.manage`); wer `verein.club.manage` hat, sieht alles (`RoleService::sectionRoleIds()`, `CustomFieldService::access()`). Was jemand nicht sehen darf, verlässt den Server nicht (Liste, Formular, CSV-Export, Datenexport eines Mitglieds); Werte nicht änderbarer Felder werden beim Speichern und im Import ignoriert. Nur leere Bereiche lassen sich löschen. |
 | `verein_custom_values` | Wert eines eigenen Feldes je Verein und Person, als Text normiert (mehrzeiliger Text bis 5000 Zeichen mit `\n`, Zahl mit Punkt, Datum JJJJ-MM-TT, Mehrfachauswahl als JSON-Liste in der Reihenfolge der Möglichkeiten, Ja/Nein als „1“); gelöscht bei Austritt aus dem Verein, beim Anonymisieren und mit dem Feld |
@@ -45,6 +45,10 @@ Drei Quellen, die sich addieren:
    künftiges Datum wirkt erst dann) oder sofort bei Tod bzw. Austritt mit unbekanntem Datum.
    Ohne eingerichtete Zuordnung passiert nichts.
 
+Wird ein Nextcloud-Konto gelöscht, entfernt `Listener\UserDeletedListener` seine Rollenzuweisungen und die Verknüpfung mit der
+Person (`RoleService::forgetUser()`); der Mitgliedsdatensatz bleibt. Sonst bekäme ein später neu angelegtes Konto mit
+demselben Benutzernamen die Rechte und „Meine Daten“ der früheren Person.
+
 Damit sich niemand selbst befördert, dürfen **Funktion und Konto-Verknüpfung nur ändern, wer „Rollen verwalten“
 darf**. Vereine anlegen/löschen und Rollendefinitionen ändern dürfen nur Nextcloud-Administratoren.
 
@@ -54,6 +58,7 @@ Eine Person ist ein Datensatz für alle ihre Vereine. Deshalb sperrt das Mitglie
 - IBAN/BIC, E-Mail und „verstorben“, wenn man die Person nicht in allen ihren Vereinen verwalten darf,
 - für Abteilungsleitungen die Beitragsfelder immer und Bankdaten/Mandat ohne das Recht `verein.member.bank`.
 Gesperrte Felder behalten ihren gespeicherten Wert, das Formular zeigt sie nur an.
+Aus demselben Grund entfernt ein Mitglied mit verknüpftem Konto aus dem Verein (`DELETE /members/{id}`) nur, wer Rollen verwalten darf: Entfernen beendet die Rechte aus der Mitgliedschaft genauso wie ein Austrittsdatum.
 
 Jeder Endpunkt ist mit `#[RequirePermission('verein.…')]` geschützt; ein Test stellt sicher, dass keiner
 vergessen wird. Rechte: `verein.member.view/manage`, `verein.finance.read/write/delete/export`,
@@ -67,6 +72,20 @@ mit, sperrt `MemberService` Person und Mitgliedschaft (No-op-UPDATE wie beim Bei
 einer Transaktion; passt sie nicht mehr, kommt 412 und nichts wird geschrieben. Das Mitgliederformular schickt sie immer
 mit. Für Werkzeuge, die nur Kündigungen verarbeiten, ändert `PUT /members/{id}/leave-date` allein das Austrittsdatum
 (#68) mit denselben Sperrregeln wie das Formular (bei verknüpftem Konto nur mit „Rollen verwalten“).
+
+Anlegen, Entfernen und Anonymisieren schreiben in mehrere Tabellen und laufen deshalb samt den eigenen Feldern in einer
+Transaktion (`MemberService::atomically()`): entweder alles oder nichts. Entfernen sperrt dabei den Verein, damit ein
+gleichzeitiger Beitragslauf oder SEPA-Export dem Mitglied keinen Beitrag mehr hinterlässt. Auch einen Verein löscht
+`ClubService::delete()` in einer Transaktion.
+
+Beiträge haben ebenso eine `revision` (`Fee::revision()`, in `GET /finance`). Das Beitragsformular schickt sie beim Speichern
+mit; `FeeService::update()` sperrt den Verein, vergleicht und antwortet mit 412, wenn der Beitrag inzwischen geändert wurde
+(z. B. als bezahlt markiert oder per SEPA exportiert). Sonst würde ein altes Formular ihn wieder auf
+„offen“ setzen und er würde ein zweites Mal eingezogen.
+
+Das Bezahldatum (`paid_date`) setzt jeder Weg, der einen Beitrag auf „bezahlt“ stellt, auch das Formular; verlässt er den
+Status wieder, wird es gelöscht. Anders als die übrigen Zeitstempel ist es Ortszeit (`Clock`), weil Menschen den Tag lesen. Aus
+demselben Grund gibt `MemberMapper` jedem geladenen Mitglied den örtlichen Tag mit: Alter und Mitgliedsjahre zählen danach.
 
 ## Mehrere Mitglieder auf einmal ändern
 `POST /members/bulk` (#75, `MemberBulkService`) ändert für eine Liste von Mitgliedern ein eigenes Feld, fügt sie einer
@@ -94,7 +113,7 @@ Vorgesehen für ruhende Mitgliedschaften oder laufende Klärungen, nicht als Ers
 
 ## Änderungsprotokoll
 Jede Änderung an Mitgliedern/Mitgliedschaften, Beiträgen, Beitragskategorien, Vereinen (inkl. Bankkonten,
-Rollen-Zuordnung) und Rollen/Zuweisungen wird protokolliert: wer (Nextcloud-Konto, Anzeigename zum Zeitpunkt
+Rollen-Zuordnung) und Rollen/Zuweisungen (auch das Übernehmen einer Person aus einem anderen Verein) wird protokolliert: wer (Nextcloud-Konto, Anzeigename zum Zeitpunkt
 der Änderung), wann, welche Aktion (anlegen/ändern/löschen/deaktivieren/aktivieren/…) und bei Änderungen welche
 Felder von welchem auf welchen Wert. Rein anfügend, nichts wird nachträglich bearbeitet.
 **Aufbewahrung:** Einträge zu Mitgliedern, Mitgliedschaften, Beiträgen und Rollenzuweisungen (also zu Personen, ihren
@@ -146,7 +165,9 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
 ## Beiträge
 - **Mitglied entfernen:** Die Beiträge bleiben als Nachweis in der Beitragsliste, mit dem Namen in `verein_fees.member_name`, auch
   wenn die Person danach ganz gelöscht wird. Offene und überfällige Beiträge werden dabei storniert (Protokoll: Anzahl), also weder
-  eingezogen noch gemahnt; der Beitragslauf arbeitet ohnehin nur mit Mitgliedern des Vereins. Beim Anonymisieren wird der Name entfernt.
+  eingezogen noch gemahnt - aber nur, wenn das ausdrücklich bestätigt wird (`cancelFees=1`, im Dialog das Häkchen
+  „Offene Beiträge stornieren“, das nur bei offenen Beiträgen erscheint); ohne Bestätigung lehnt `MemberService::remove()` ab.
+  `GET /members/{id}` nennt dafür `openFees` (Anzahl); der Beitragslauf arbeitet ohnehin nur mit Mitgliedern des Vereins. Beim Anonymisieren wird der Name entfernt.
 - **Kategorien** (Reiter „Verein“): z. B. Erwachsene 24 €, Jugend 12 €, Ehrenmitglied 0 €. Eine Kategorie ist der Standard;
   jede Mitgliedschaft kann im Mitgliederformular eine eigene Kategorie bekommen.
 - **Beitragslauf** (Reiter „Finanzen“): Jahr und Fälligkeit wählen, Vorschau ansehen, erzeugen. Aktive Mitglieder bekommen ihren
@@ -187,6 +208,7 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
 - **Mahnwesen** (`DunningService`, Reiter „Finanzen“, Recht „Finanzen bearbeiten“): Beiträge, die offen oder überfällig und seit
   mindestens N Tagen fällig sind, ergeben ein Schreiben je Person mit allen solchen Beiträgen. Stufe = höchste bisherige Stufe
   der Beiträge + 1: Zahlungserinnerung, 1. Mahnung, 2. und letzte Mahnung; danach wird die Person mit Grund übersprungen.
+  Ein Lauf sperrt zuerst den Verein (wie der Beitragslauf), zwei gleichzeitige Läufe mahnen also niemanden doppelt.
   Übersprungen werden außerdem deaktivierte (keine Zahlungsvorgänge), anonymisierte und verstorbene Personen (deren Beiträge
   auch nicht beim Zahler, z. B. den Eltern; ebenso beim erneuten Drucken der Schreiben) sowie alle, die innerhalb
   des eingestellten Abstands schon ein Schreiben bekommen haben - ein Lauf lässt sich deshalb gefahrlos wiederholen.
@@ -257,6 +279,8 @@ Täglich läuft ein Nextcloud-Hintergrundjob (`DailyBackupJob`), der alle Verein
 App-Datenordner ablegt (`BackupService`). Alte Sicherungen werden nach 30 Tagen gelöscht, die neuesten 7 bleiben immer erhalten,
 höchstens 100 werden aufbewahrt. Nextcloud-Administratoren sehen die Liste im Reiter „Verein“, können sofort sichern und
 herunterladen. Die Sicherung braucht keine Datenbank-Werkzeuge und läuft auf jeder von Nextcloud unterstützten Datenbank.
+Hochgeladene Sicherungen dürfen 100 MB groß sein (Fotos lassen sich kaum komprimieren), höchstens aber so groß, wie PHP es zulässt
+(`upload_max_filesize`); größere spielt `occ` ein.
 Zurückspielen: `occ verein:backup:list` und `occ verein:backup:restore <Name oder Pfad>` oder im Reiter „Verein“ (`BackupController`,
 siehe `BackupAccess`). Wer kein Nextcloud-Administrator ist, stellt Rollen, Rollenzuweisungen und das Änderungsprotokoll nicht mit
 wieder her (`BackupService::ADMIN_ONLY_TABLES`); sonst ließen sich damit Rechte vergeben oder Spuren löschen. Weil eine Sicherung
@@ -349,7 +373,7 @@ E-Mail-Adresse für Vorabankündigungen.
   Store (`scripts/appstore-upload.sh`, auch von Hand nutzbar); Vorabversionen (`-beta`) bleiben außen vor. Schlüssel und Token
   liegen in der GitHub-Umgebung `appstore`, die nur Läufe für `v*`-Tags nutzen dürfen. Scheitert der Store, bleibt das
   GitHub-Release bestehen; „Re-run failed jobs“ versucht es erneut.
-- Übersetzungen: englische Quelltexte, Deutsch in `l10n/de.json` (einzige von Hand gepflegte Datei, `php scripts/l10n.php build`
+- Übersetzungen: englische Quelltexte, Deutsch, Niederländisch und Französisch in `l10n/de.json`, `nl.json`, `fr.json` (einzige von Hand gepflegte Dateien, `php scripts/l10n.php build`
   erzeugt den Rest; `L10nTest` meldet Fehlendes). Oberfläche und Meldungen kommen in der Sprache des Nutzers; PHP-Klassen
   bekommen `IL10N` als optionales letztes Argument (sonst englisch über `L10n\SourceL10n`). `occ` bleibt englisch.
   Dokumente (PDF, Mahnschreiben, SEPA-Verwendungszweck, der gespeicherte Standardtext eines Beitrags) kommen in der

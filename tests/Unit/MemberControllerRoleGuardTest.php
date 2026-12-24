@@ -38,6 +38,7 @@ class MemberControllerRoleGuardTest extends TestCase {
 
     protected function setUp(): void {
         $this->memberService = $this->createMock(MemberService::class);
+        $this->memberService->method('atomically')->willReturnCallback(fn (callable $work) => $work());
         $this->roleService = $this->createMock(RoleService::class);
         $this->request = $this->createMock(IRequest::class);
         $this->request->method('getParam')->willReturnCallback(
@@ -110,6 +111,53 @@ class MemberControllerRoleGuardTest extends TestCase {
 
         $this->assertSame('treasurer', $seen['role'], 'the request tried to set admin');
         $this->assertNull($seen['userId'], 'null = leave the link untouched');
+    }
+
+    public function testRemovingAMemberWithAnAccountNeedsRoleManagement(): void {
+        $this->roleManagement(false);
+        $linked = $this->existing('admin');
+        $linked->setUserId('chair');
+        $this->memberService->method('find')->with(3, 9)->willReturn($linked);
+        $this->memberService->expects($this->never())->method('remove');
+
+        $response = $this->controller->destroy(9);
+
+        $this->assertSame(403, $response->getStatus());
+    }
+
+    public function testRemovingAMemberWithoutAnAccountNeedsNoRoleManagement(): void {
+        $this->roleManagement(false);
+        $this->memberService->method('find')->with(3, 9)->willReturn($this->existing('member'));
+        $this->memberService->expects($this->once())->method('remove')->with(3, 9);
+
+        $this->assertSame(200, $this->controller->destroy(9)->getStatus());
+    }
+
+    public function testRemovePassesTheConfirmationToCancelOpenFees(): void {
+        $this->roleManagement(false);
+        $this->memberService->method('find')->willReturn($this->existing('member'));
+        $this->params['cancelFees'] = '1';
+        $this->memberService->expects($this->once())->method('remove')->with(3, 9, true);
+
+        $this->controller->destroy(9);
+    }
+
+    public function testShowTellsHowManyFeesAreOpen(): void {
+        $this->roleManagement(false);
+        $this->memberService->method('find')->willReturn($this->existing('member'));
+        $this->memberService->method('openFeeCount')->with(3, 9)->willReturn(2);
+
+        $this->assertSame(2, $this->controller->show(9)->getData()['data']['openFees']);
+    }
+
+    public function testRoleManagersMayRemoveAMemberWithAnAccount(): void {
+        $this->roleManagement(true);
+        $linked = $this->existing('admin');
+        $linked->setUserId('chair');
+        $this->memberService->method('find')->with(3, 9)->willReturn($linked);
+        $this->memberService->expects($this->once())->method('remove')->with(3, 9);
+
+        $this->assertSame(200, $this->controller->destroy(9)->getStatus());
     }
 
     public function testRoleManagersMayChangeRoleAndLink(): void {
