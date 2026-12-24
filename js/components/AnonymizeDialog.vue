@@ -9,7 +9,8 @@
     size="normal"
     @update:open="(v) => { if (!v) close() }"
   >
-    <div v-if="member" class="anonymize-dialog">
+    <!-- NcDialog ignores Escape while an input has the focus -->
+    <div v-if="member" class="anonymize-dialog" @keydown.esc="close">
       <p class="warning-text">
         <strong>{{ fullName }}</strong> {{ t('verein', 'will be anonymized irreversibly. This cannot be undone in the app; only restoring an older backup would bring the data back, and all later changes would be lost.') }}
       </p>

@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.29.3] - 2026-12-25
+
+### 🐛 Behoben
+- **Escape schließt die Dialoge „Person unwiderruflich anonymisieren“ und „Ausgewählte ändern“:** Stand der Cursor in einem Eingabefeld, reagierten beide nicht auf die Taste. Eine offene Auswahlliste schließt sich beim ersten Escape, der Dialog beim zweiten.
+
+---
+
 ## [1.29.2] - 2026-12-23
 
 ### 🔒 Sicherheit

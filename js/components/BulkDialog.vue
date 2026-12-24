@@ -10,7 +10,8 @@
     size="normal"
     @update:open="(v) => { if (!v) close() }"
   >
-    <div v-if="action" class="bulk-dialog">
+    <!-- NcDialog ignores Escape while an input has the focus; an open list takes the first Escape itself -->
+    <div v-if="action" class="bulk-dialog" @keydown.esc="(e) => { if (!e.target.closest('[aria-expanded=true]')) close() }">
       <p>{{ n('verein', '%n member selected', '%n members selected', memberIds.length) }}</p>
 
       <template v-if="action === 'field'">
