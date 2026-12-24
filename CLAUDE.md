@@ -81,7 +81,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
    middleware converts it in `afterException()`. (An earlier version returned a response and enforced nothing.)
 3. **Privilege escalation:** a member's `role`, `user_id` and `deactivated` flag drive automatic rights, so only
    holders of `verein.role.manage` may change them (`MemberController::canManageRoles()`, and the
-   `#[RequirePermission('verein.role.manage')]` on `MemberController::deactivate()`/`activate()`); role *definitions*
+   `#[RequirePermission('verein.role.manage')]` on `MemberController::deactivate()`/`activate()`, and the same check in
+   `destroy()` for a member with a linked account); role *definitions*
    are Nextcloud-admin only; creating/deleting clubs is Nextcloud-admin only. Keep it that way.
    A person is one row for all clubs, so `MemberController::lockedFields()` also locks: `user_id` unless the user may manage
    roles in *every* club of the person (a different account is refused with 403, not dropped); leave date, "date unknown" and
@@ -210,8 +211,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     its "Not" column and fails on those words. Dates and amounts are never formatted into a text: `js/format.js`
     (formatMoney/formatDate, the account's locale) in the browser, `L10n\Formats` in PHP (documents in the DocumentL10n
     language); stored values stay internal ids (salutation `Herr`…, role `admin`…), the UI/CSV show labels, the import
-    accepts both. PDFs use `PdfExporter::FONT` (DejaVu Sans from `fonts/`, loaded by `TcpdfLoader`). Add the German text to `l10n/de.json`
-    (the only hand-edited file) and run `php scripts/l10n.php build`; `L10nTest` fails on a missing translation or outdated
+    accepts both. PDFs use `PdfExporter::FONT` (DejaVu Sans from `fonts/`, loaded by `TcpdfLoader`). Add the German, Dutch and French text to `l10n/de.json`, `nl.json` and `fr.json`
+    (the only hand-edited files; Dutch and French terms: `docs/GLOSSARY.md`) and run `php scripts/l10n.php build`; `L10nTest` fails on a missing translation or outdated
     generated files. PHP classes take `?IL10N $l10n = null` as their last constructor argument and fall back to
     `L10n\SourceL10n` (English); a manual DI factory in `Application.php` must pass `IL10N::class`, and unit tests pass
     `l10n: SourceL10n::fromAppLanguage('de')` so they keep asserting the German texts. Messages go out in the requesting
@@ -219,6 +220,16 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     default fee description) use `L10n\DocumentL10n`: the instance language if `default_language`/`force_language` is set,
     otherwise the creating user's - never Nextcloud's bare English fallback. `l10n/` must be deployed and is part of the
     release archive.
+
+22. **Mollie key (`MollieKeyService`)**: one per club, set with `verein.club.manage`, never instance-wide and no fallback to another club's.
+    Kept in `ICredentialsManager`, never in an app table (tables go into backups). Only `keyFor()` returns it: no response, audit entry or
+    log may contain it, so never log an HTTP exception of a Mollie call (its trace holds the header) or a whole
+    request or answer: `MollieClient` logs method, path, status, duration and Mollie's error reason. Deleting a club and every restore
+    forget the keys, since the same club id can then be another club.
+23. **Payment links (`PaymentLinkService`, `verein_payment_links`)**: an `active` link blocks its fee for the SEPA export. A link is only
+    `closed` once archived at Mollie AND no payment is in progress. `PaymentLinkJob` compares links with their fees, so code that changes
+    fees needs no hook - but anything new that *collects* a fee must skip `PaymentLinkMapper::activeFeeIds()` under the club lock.
+    Money for a fee that no longer matches becomes `unexpected`, never booked silently. Mollie gets amount, club and fee number, no names.
 
 ## Working conventions
 - **With every feature/fix/release update `CHANGELOG.md` (new entry at the top, matching the `info.xml` version) and

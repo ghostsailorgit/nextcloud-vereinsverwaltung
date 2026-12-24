@@ -4,6 +4,23 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.30.0-beta.1] - 2026-12-24
+
+### ✨ Neu
+- **Beiträge online bezahlen (Mollie):** Im Reiter „Finanzen“ lassen sich für offene Beiträge Zahlungslinks per E-Mail verschicken. Bezahlte Beiträge werden nach einigen Minuten automatisch auf „bezahlt“ gesetzt. Beiträge mit aktivem Link kommen nicht in die SEPA-Datei, damit niemand doppelt zahlt; ein Link lässt sich jederzeit zurückziehen. Wird ein Beitrag storniert, geändert oder anders bezahlt, wird sein Link gesperrt. Geht trotzdem Geld ein, wird das gemeldet. Wurde eine begonnene Zahlung nicht abgeschlossen, steht das neben dem Link.
+- **Eigener Mollie-Zugang je Verein:** Wer „Verein verwalten“ darf, hinterlegt im Reiter „Verein“ den API-Schlüssel des vereinseigenen Mollie-Kontos, auch einen Testschlüssel. Er wird vor dem Speichern bei Mollie geprüft, verschlüsselt abgelegt und nie wieder angezeigt; nach dem Wiederherstellen einer Sicherung muss er neu eingegeben werden.
+- Mollie verarbeitet dabei Zahlungsdaten der Mitglieder (bitte in der Datenschutzerklärung des Vereins nennen) und berechnet Gebühren je Zahlung.
+- Jeder Aufruf bei Mollie steht zur Fehlersuche im Nextcloud-Log, mit Mollies Begründung bei einer Ablehnung, aber ohne Schlüssel und Mitgliedsdaten.
+- **Niederländisch und Französisch:** Oberfläche, Meldungen und Dokumente gibt es jetzt auch auf Niederländisch (`l10n/nl.json`, „je“) und Französisch (`l10n/fr.json`, „vous“), mit belgischen Fachbegriffen (Domiciliëring/domiciliation, Mededeling/communication). Welche Sprache erscheint, richtet sich wie bisher nach der Sprache des Kontos bzw. der Instanz. Der CSV-Import erkennt weiterhin nur englische und deutsche Überschriften.
+
+### 🔒 Sicherheit
+- **Mitglied mit verknüpftem Konto entfernen nur mit „Rollen verwalten“:** Wer nur Mitglieder verwalten darf, konnte ein Mitglied mit verknüpftem Nextcloud-Konto aus dem Verein entfernen und ihm so die Rechte aus seiner Mitgliedschaft nehmen, obwohl Austrittsdatum und Deaktivieren dafür schon „Rollen verwalten“ verlangen. Entfernen verlangt jetzt dasselbe Recht.
+
+### 🔄 Geändert
+- **Offene Beiträge beim Entfernen nur mit Häkchen stornieren:** Hat ein Mitglied noch offene oder überfällige Beiträge, zeigt „Aus dem Verein entfernen“ das Häkchen „Offene Beiträge stornieren“; entfernt wird erst, wenn es gesetzt ist. Ohne offene Beiträge entfernt der Dialog wie bisher. Per API: `DELETE /members/{id}?cancelFees=1`, sonst antwortet der Server mit einem Fehler.
+
+---
+
 ## [1.29.2] - 2026-12-23
 
 ### 🔒 Sicherheit

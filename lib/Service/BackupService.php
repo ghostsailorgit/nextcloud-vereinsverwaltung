@@ -47,6 +47,7 @@ class BackupService {
         'verein_custom_sections',
         'verein_sepa_runs',
         'verein_member_photos',
+        'verein_payment_links',
     ];
 
     /** Tables that older backups do not contain; restoring such a backup leaves them untouched. */
@@ -56,7 +57,7 @@ class BackupService {
      */
     public const ADMIN_ONLY_TABLES = ['verein_roles', 'verein_user_roles', 'verein_audit_log'];
 
-    public const OPTIONAL_TABLES = ['verein_audit_log', 'verein_groups', 'verein_group_members', 'verein_custom_fields', 'verein_custom_values', 'verein_custom_sections', 'verein_sepa_runs', 'verein_member_photos'];
+    public const OPTIONAL_TABLES = ['verein_audit_log', 'verein_groups', 'verein_group_members', 'verein_custom_fields', 'verein_custom_values', 'verein_custom_sections', 'verein_sepa_runs', 'verein_member_photos', 'verein_payment_links'];
 
     /** Backups older than this are removed. */
     public const RETENTION_DAYS = 30;
@@ -79,7 +80,8 @@ class BackupService {
         private IAppManager $appManager,
         private ITimeFactory $time,
         private LoggerInterface $logger,
-        ?IL10N $l10n = null
+        ?IL10N $l10n = null,
+        private ?MollieKeyService $mollieKeys = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         // by app id: the injected IAppData depends on the current request's app, which a cron job does not have
@@ -339,6 +341,10 @@ class BackupService {
 
         $this->db->beginTransaction();
         try {
+            // afterwards the same id can be another club, whose payments must not go to the previous one's Mollie account
+            foreach ($this->dumpTable('verein_clubs') as $club) {
+                $this->mollieKeys?->forget((int)$club['id']);
+            }
             foreach ($present as $table) {
                 $qb = $this->db->getQueryBuilder();
                 $qb->delete($table)->executeStatement();

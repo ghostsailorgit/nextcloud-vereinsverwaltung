@@ -145,6 +145,20 @@ class FeeMapper extends QBMapper {
             ->executeStatement();
     }
 
+    /** Open and overdue fees of the member in the club: what cancelOpenOfMember() would cancel. */
+    public function countOpenOfMember(int $memberId, int $clubId): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->count('*', 'n'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->eq('member_id', $qb->createNamedParameter($memberId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('club_id', $qb->createNamedParameter($clubId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->in('status', $qb->createNamedParameter(['open', 'overdue'], \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR_ARRAY)));
+        $result = $qb->executeQuery();
+        $count = (int)$result->fetchOne();
+        $result->closeCursor();
+        return $count;
+    }
+
     /** @return int number of fees cancelled */
     public function cancelOpenOfMember(int $memberId, int $clubId): int {
         $qb = $this->db->getQueryBuilder();

@@ -42,6 +42,23 @@ class ClubMailerTest extends TestCase {
         $this->assertCount(1, $this->bodies);
     }
 
+    public function testALinkBecomesAButton(): void {
+        $template = $this->createMock(\OCP\Mail\IEMailTemplate::class);
+        $template->expects($this->once())->method('addBodyButton')->with('Bezahlen', 'https://example.org/pay');
+        $mailer = $this->createMock(IMailer::class);
+        $mailer->method('createEMailTemplate')->willReturn($template);
+        $mailer->method('createMessage')->willReturn($this->createMock(IMessage::class));
+        $mailer->method('send')->willReturn([]);
+        $sender = new class($mailer, $this->createMock(LoggerInterface::class)) extends ClubMailer {
+            protected function senderAddress(): string {
+                return 'noreply@example.org';
+            }
+        };
+        $club = new Club();
+        $club->setName('Musterverein');
+        $this->assertTrue($sender->send($club, 'erika@example.org', 'Erika', 'verein.test', 'Betreff', [['text' => 'Bezahlen', 'url' => 'https://example.org/pay']]));
+    }
+
     public function testTheLogoComesAfterTheTextInTheHtmlPartOnly(): void {
         $this->assertTrue($this->send('https://example.org/logo.png'));
 
