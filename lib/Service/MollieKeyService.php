@@ -31,13 +31,14 @@ class MollieKeyService {
         $this->l = $l10n ?? new SourceL10n();
     }
 
-    /** @return array{configured: bool, mode: ?string, profile: ?string} what the club settings show, never the key */
+    /** @return array{configured: bool, mode: ?string, profile: ?string, activeLinks: int} what the club settings show, never the key */
     public function status(int $clubId): array {
         $stored = $this->stored($clubId);
         return [
             'configured' => $stored !== null,
             'mode' => $this->mode($stored),
             'profile' => $stored['profile'] ?? null,
+            'activeLinks' => count($this->links->findByStatusInClub('active', $clubId)),
         ];
     }
 
@@ -48,7 +49,7 @@ class MollieKeyService {
     /**
      * Stores the key once Mollie has accepted it; on any failure the previous key stays.
      *
-     * @return array{configured: bool, mode: ?string, profile: ?string}
+     * @return array{configured: bool, mode: ?string, profile: ?string, activeLinks: int}
      * @throws ValidationException if it is not an API key or Mollie rejects it
      * @throws DependencyMissingException if Mollie cannot be asked
      */
@@ -96,7 +97,7 @@ class MollieKeyService {
     }
 
     private function linksActive(): ValidationException {
-        return new ValidationException($this->l->t('There are active payment links. Withdraw them first (“Finances” tab).'));
+        return new ValidationException($this->l->t('There are active payment links. Withdraw them first (“Finances” tab), or discard them (“Club” tab) if that is not possible.'));
     }
 
     /** @return array{key: string, profile: string}|null */

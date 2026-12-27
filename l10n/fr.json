@@ -684,7 +684,6 @@
         "The sender name may have at most 100 characters and no line breaks": "Le nom de l’expéditeur peut comporter au maximum 100 caractères et aucun saut de ligne",
         "The subject may have at most 200 characters and no line breaks": "L’objet peut comporter au maximum 200 caractères et aucun saut de ligne",
         "The text may have at most 10,000 characters": "Le texte peut comporter au maximum 10 000 caractères",
-        "There are active payment links. Withdraw them first (“Finances” tab).": "Il y a des liens de paiement actifs. Retirez-les d’abord (onglet « Finances »).",
         "There are no reminder letters for these fees (paid, canceled or no reminder sent yet)": "Il n’y a pas de lettre de rappel pour ces cotisations (payées, annulées ou aucun rappel encore envoyé)",
         "These payments arrived for fees that were canceled, changed or paid another way. They were not booked. Refund them in Mollie or correct the fee, then mark them as done.": "Ces paiements sont arrivés pour des cotisations annulées, modifiées ou payées autrement. Ils n’ont pas été comptabilisés. Remboursez-les dans Mollie ou corrigez la cotisation, puis marquez-les comme traités.",
         "This fee category already exists": "Cette catégorie de cotisation existe déjà",
@@ -1328,7 +1327,16 @@
         "Replace all values": "Remplacer toutes les valeurs",
         "Values": "Valeurs",
         "The fee was changed in the meantime. Please check it and try again.": "La cotisation a été modifiée entre-temps. Veuillez la vérifier et réessayer.",
-        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Le fichier est trop volumineux pour être téléversé. Un administrateur peut le restaurer sur le serveur avec « occ verein:backup:restore » et le chemin du fichier."
+        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Le fichier est trop volumineux pour être téléversé. Un administrateur peut le restaurer sur le serveur avec « occ verein:backup:restore » et le chemin du fichier.",
+        "There are active payment links. Withdraw them first (“Finances” tab), or discard them (“Club” tab) if that is not possible.": "Il y a des liens de paiement actifs. Retirez-les d’abord (onglet « Finances ») ou, si ce n’est pas possible, abandonnez-les (onglet « Association »).",
+        "Active payment links: {count}": "Liens de paiement actifs : {count}",
+        "Discard payment links": "Abandonner les liens de paiement",
+        "Use this if the links cannot be withdrawn, for example because the key was lost after restoring a backup or you want to switch to another Mollie account. The fees can then be collected another way (SEPA, by hand). Payments that arrive through a discarded link are no longer booked: check Mollie for them.": "À utiliser si les liens ne peuvent pas être retirés, par exemple parce que la clé manque après la restauration d’une sauvegarde ou parce que vous voulez passer à un autre compte Mollie. Les cotisations peuvent alors être encaissées autrement (SEPA, à la main). Les paiements qui arrivent encore par un lien abandonné ne sont plus comptabilisés : vérifiez-les chez Mollie.",
+        "Discard the active payment links of this club?": "Abandonner les liens de paiement actifs de cette association ?",
+        "Paid links are booked first, the others are archived at Mollie where that is still possible and then dropped here.": "Les liens payés sont d’abord comptabilisés, les autres sont archivés chez Mollie tant que c’est possible, puis abandonnés ici.",
+        "Discard": "Abandonner",
+        "Payment links discarded": "Liens de paiement abandonnés",
+        "{count} of them could not be archived at Mollie, please do it there: {ids}": "{count} d’entre eux n’ont pas pu être archivés chez Mollie, veuillez le faire là-bas : {ids}"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

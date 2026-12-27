@@ -685,7 +685,6 @@ OC.L10N.register(
         "The sender name may have at most 100 characters and no line breaks": "Der Absendername darf höchstens 100 Zeichen und keine Zeilenumbrüche haben",
         "The subject may have at most 200 characters and no line breaks": "Der Betreff darf höchstens 200 Zeichen und keine Zeilenumbrüche haben",
         "The text may have at most 10,000 characters": "Der Text darf höchstens 10.000 Zeichen haben",
-        "There are active payment links. Withdraw them first (“Finances” tab).": "Es gibt aktive Zahlungslinks. Bitte zuerst zurückziehen (Reiter „Finanzen“).",
         "There are no reminder letters for these fees (paid, canceled or no reminder sent yet)": "Für diese Beiträge gibt es keine Mahnschreiben (bezahlt, storniert oder noch nicht gemahnt)",
         "These payments arrived for fees that were canceled, changed or paid another way. They were not booked. Refund them in Mollie or correct the fee, then mark them as done.": "Diese Zahlungen sind für Beiträge eingegangen, die storniert, geändert oder anders bezahlt wurden. Sie wurden nicht verbucht. Erstatte sie bei Mollie oder korrigiere den Beitrag und markiere sie dann als erledigt.",
         "This fee category already exists": "Diese Beitragskategorie gibt es schon",
@@ -1329,7 +1328,16 @@ OC.L10N.register(
         "You can pay the following online:": "du kannst Folgendes online bezahlen:",
         "{amount} for fee no. {id}, payment {payment}": "{amount} für Beitrag Nr. {id}, Zahlung {payment}",
         "The fee was changed in the meantime. Please check it and try again.": "Der Beitrag wurde inzwischen geändert. Bitte prüfen und erneut versuchen.",
-        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Die Datei ist zu groß zum Hochladen. Ein Administrator kann sie auf dem Server mit „occ verein:backup:restore“ und dem Pfad der Datei wiederherstellen."
+        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Die Datei ist zu groß zum Hochladen. Ein Administrator kann sie auf dem Server mit „occ verein:backup:restore“ und dem Pfad der Datei wiederherstellen.",
+        "There are active payment links. Withdraw them first (“Finances” tab), or discard them (“Club” tab) if that is not possible.": "Es gibt aktive Zahlungslinks. Bitte zuerst zurückziehen (Reiter „Finanzen“) oder, falls das nicht geht, verwerfen (Reiter „Verein“).",
+        "Active payment links: {count}": "Aktive Zahlungslinks: {count}",
+        "Discard payment links": "Zahlungslinks verwerfen",
+        "Use this if the links cannot be withdrawn, for example because the key was lost after restoring a backup or you want to switch to another Mollie account. The fees can then be collected another way (SEPA, by hand). Payments that arrive through a discarded link are no longer booked: check Mollie for them.": "Das hilft, wenn sich die Links nicht zurückziehen lassen, etwa weil der Schlüssel nach dem Zurückspielen einer Sicherung fehlt oder ein anderes Mollie-Konto verwendet werden soll. Die Beiträge lassen sich dann anders einziehen (SEPA, von Hand). Zahlungen, die über einen verworfenen Link eingehen, werden nicht mehr verbucht: bitte bei Mollie nachsehen.",
+        "Discard the active payment links of this club?": "Aktive Zahlungslinks dieses Vereins verwerfen?",
+        "Paid links are booked first, the others are archived at Mollie where that is still possible and then dropped here.": "Bezahlte Links werden zuerst verbucht, die übrigen bei Mollie archiviert, soweit das noch geht, und dann hier verworfen.",
+        "Discard": "Verwerfen",
+        "Payment links discarded": "Zahlungslinks verworfen",
+        "{count} of them could not be archived at Mollie, please do it there: {ids}": "{count} davon ließen sich bei Mollie nicht archivieren, bitte dort erledigen: {ids}"
     },
     "nplurals=2; plural=(n != 1);"
 );

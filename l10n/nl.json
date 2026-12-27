@@ -684,7 +684,6 @@
         "The sender name may have at most 100 characters and no line breaks": "De naam van de afzender mag maximaal 100 tekens en geen regeleinden bevatten",
         "The subject may have at most 200 characters and no line breaks": "Het onderwerp mag maximaal 200 tekens en geen regeleinden bevatten",
         "The text may have at most 10,000 characters": "De tekst mag maximaal 10.000 tekens bevatten",
-        "There are active payment links. Withdraw them first (“Finances” tab).": "Er zijn actieve betaallinks. Trek ze eerst in (tabblad “Financiën”).",
         "There are no reminder letters for these fees (paid, canceled or no reminder sent yet)": "Er zijn geen herinneringsbrieven voor dit lidgeld (betaald, geannuleerd of nog geen herinnering verstuurd)",
         "These payments arrived for fees that were canceled, changed or paid another way. They were not booked. Refund them in Mollie or correct the fee, then mark them as done.": "Deze betalingen kwamen binnen voor lidgelden die geannuleerd, gewijzigd of op een andere manier betaald waren. Ze werden niet geboekt. Betaal ze terug in Mollie of corrigeer het lidgeld, en markeer ze daarna als afgehandeld.",
         "This fee category already exists": "Deze lidgeldcategorie bestaat al",
@@ -1328,7 +1327,16 @@
         "Replace all values": "Alle waarden vervangen",
         "Values": "Waarden",
         "The fee was changed in the meantime. Please check it and try again.": "Het lidgeld werd intussen gewijzigd. Controleer het en probeer opnieuw.",
-        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Het bestand is te groot om te uploaden. Een beheerder kan het op de server terugzetten met ‘occ verein:backup:restore’ en het pad van het bestand."
+        "The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.": "Het bestand is te groot om te uploaden. Een beheerder kan het op de server terugzetten met ‘occ verein:backup:restore’ en het pad van het bestand.",
+        "There are active payment links. Withdraw them first (“Finances” tab), or discard them (“Club” tab) if that is not possible.": "Er zijn actieve betaallinks. Trek ze eerst in (tabblad “Financiën”) of, als dat niet kan, verwerp ze (tabblad “Vereniging”).",
+        "Active payment links: {count}": "Actieve betaallinks: {count}",
+        "Discard payment links": "Betaallinks verwerpen",
+        "Use this if the links cannot be withdrawn, for example because the key was lost after restoring a backup or you want to switch to another Mollie account. The fees can then be collected another way (SEPA, by hand). Payments that arrive through a discarded link are no longer booked: check Mollie for them.": "Gebruik dit als de links niet kunnen worden ingetrokken, bijvoorbeeld omdat de sleutel na het terugzetten van een back-up ontbreekt of u een ander Mollie-account wilt gebruiken. De bijdragen kunnen dan op een andere manier worden geïnd (SEPA, handmatig). Betalingen die nog via een verworpen link binnenkomen, worden niet meer geboekt: controleer ze bij Mollie.",
+        "Discard the active payment links of this club?": "De actieve betaallinks van deze vereniging verwerpen?",
+        "Paid links are booked first, the others are archived at Mollie where that is still possible and then dropped here.": "Betaalde links worden eerst geboekt, de andere worden bij Mollie gearchiveerd voor zover dat nog kan en daarna hier verworpen.",
+        "Discard": "Verwerpen",
+        "Payment links discarded": "Betaallinks verworpen",
+        "{count} of them could not be archived at Mollie, please do it there: {ids}": "{count} daarvan konden niet bij Mollie worden gearchiveerd, doe dat daar: {ids}"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

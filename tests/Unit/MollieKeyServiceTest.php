@@ -83,8 +83,17 @@ class MollieKeyServiceTest extends TestCase {
     }
 
     public function testWithoutAKeyNothingIsConfigured(): void {
-        $this->assertSame(['configured' => false, 'mode' => null, 'profile' => null], $this->service()->status(1));
+        $this->assertSame(['configured' => false, 'mode' => null, 'profile' => null, 'activeLinks' => 0], $this->service()->status(1));
         $this->assertNull($this->service()->keyFor(1));
+    }
+
+    public function testTheStatusCountsTheActiveLinks(): void {
+        $link = new PaymentLink();
+        $link->setProfileId('pfl_1');
+        $link->setKeyMode('test');
+        $this->activeLinks = [$link, clone $link];
+
+        $this->assertSame(2, $this->service()->status(1)['activeLinks']);
     }
 
     public function testAKeyIsCheckedWithMollieAndStoredForThisClubOnly(): void {
@@ -92,7 +101,7 @@ class MollieKeyServiceTest extends TestCase {
 
         $status = $service->save(1, '  ' . self::TEST_KEY . "\n");
 
-        $this->assertSame(['configured' => true, 'mode' => 'test', 'profile' => 'Musterverein'], $status);
+        $this->assertSame(['configured' => true, 'mode' => 'test', 'profile' => 'Musterverein', 'activeLinks' => 0], $status);
         $this->assertSame($status, $service->status(1));
         $this->assertSame(self::TEST_KEY, $service->keyFor(1));
         $this->assertNull($service->keyFor(2), 'no club may fall back on another one\'s key');

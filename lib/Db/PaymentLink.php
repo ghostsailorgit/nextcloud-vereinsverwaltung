@@ -11,7 +11,8 @@ use OCP\AppFramework\Db\Entity;
 
 /**
  * A Mollie payment link for one fee. Status: active -> paid (booked) | closed (withdrawn, nothing paid) |
- * unexpected (paid, but the fee no longer matched) -> resolved (dealt with by hand).
+ * unexpected (paid, but the fee no longer matched) -> resolved (dealt with by hand) | discarded (given up without being
+ * withdrawn at Mollie, because that was not possible: no key, another account; see PaymentLinkService::discardActive()).
  *
  * @method int getClubId()
  * @method void setClubId(int $clubId)

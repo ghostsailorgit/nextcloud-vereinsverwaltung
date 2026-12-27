@@ -153,7 +153,7 @@ class ClubService {
         }
         if (($this->paymentLinks?->activeFeeIds($id) ?? []) !== []) {
             // without the club nobody would see what is still paid with them
-            throw new ValidationException($this->l->t('There are active payment links. Withdraw them first (“Finances” tab).'));
+            throw new ValidationException($this->l->t('There are active payment links. Withdraw them first (“Finances” tab), or discard them (“Club” tab) if that is not possible.'));
         }
         $this->paymentLinks?->deleteByClub($id);
         // fees of members removed earlier are all that can be left of them

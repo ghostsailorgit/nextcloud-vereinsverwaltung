@@ -393,6 +393,78 @@ class PaymentLinkServiceTest extends TestCase {
         $this->assertSame('unexpected', $this->links[1]->getStatus());
     }
 
+    public function testDiscardingWithTheKeyWithdrawsWhatCanBeWithdrawnAndBooksWhatWasPaid(): void {
+        $this->fee(11, 1, 24.0);
+        $this->service->send(self::CLUB, [10, 11]);
+        $this->pay('pl_2');
+
+        $result = $this->service->discardActive(self::CLUB);
+
+        $this->assertSame(['closed' => 2, 'discarded' => 0, 'stillPayable' => []], $result);
+        $this->assertTrue($this->mollie['pl_1']['archived']);
+        $this->assertSame('closed', $this->links[1]->getStatus());
+        $this->assertSame('paid', $this->links[2]->getStatus());
+        $this->assertSame('paid', $this->fees[11]->getStatus());
+    }
+
+    public function testDiscardingWithoutAKeyDropsTheLinksAndNamesThemForMollie(): void {
+        $this->service->send(self::CLUB, [10]);
+        $this->key = null;
+
+        $result = $this->service->discardActive(self::CLUB);
+
+        $this->assertSame(['closed' => 0, 'discarded' => 1, 'stillPayable' => ['pl_1']], $result);
+        $this->assertSame('discarded', $this->links[1]->getStatus());
+        $this->assertFalse($this->mollie['pl_1']['archived'], 'without the key nothing can be done at Mollie');
+    }
+
+    public function testDiscardingFreesTheFeeForOtherWaysOfCollecting(): void {
+        $this->service->send(self::CLUB, [10]);
+        $this->key = null;
+        $this->service->discardActive(self::CLUB);
+
+        $overview = $this->service->overview(self::CLUB);
+
+        $this->assertNull($overview['fees'][0]['link']);
+    }
+
+    public function testDiscardingWhileMollieIsDownStillWorks(): void {
+        $this->service->send(self::CLUB, [10]);
+        $this->mollieDown = true;
+
+        $result = $this->service->discardActive(self::CLUB);
+
+        $this->assertSame(1, $result['discarded']);
+        $this->assertSame(['pl_1'], $result['stillPayable']);
+        $this->assertSame('discarded', $this->links[1]->getStatus());
+    }
+
+    public function testAReservationWithoutALinkAtMollieIsDiscardedWithoutBeingNamed(): void {
+        $link = new PaymentLink();
+        $link->setClubId(self::CLUB);
+        $link->setFeeId(10);
+        $link->setAmountCents(2400);
+        $link->setStatus('active');
+        $link->setCreatedAt(gmdate('Y-m-d H:i:s'));
+        $link->setCheckedAt(gmdate('Y-m-d H:i:s'));
+        $this->links[1] = $link->setId(1) ?? $link;
+
+        $result = $this->service->discardActive(self::CLUB);
+
+        $this->assertSame(['closed' => 0, 'discarded' => 1, 'stillPayable' => []], $result);
+    }
+
+    public function testDiscardingIsInTheAuditLogOnlyWhenSomethingHappened(): void {
+        $this->service->discardActive(self::CLUB);
+        $this->assertSame([], $this->audit);
+
+        $this->service->send(self::CLUB, [10]);
+        $this->key = null;
+        $this->service->discardActive(self::CLUB);
+
+        $this->assertSame('payment_links_discarded', end($this->audit)[3]);
+    }
+
     public function testWithdrawingArchivesTheLink(): void {
         $this->service->send(self::CLUB, [10]);
         $this->service->withdraw(self::CLUB, 1);

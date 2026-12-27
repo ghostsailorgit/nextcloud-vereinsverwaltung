@@ -186,6 +186,57 @@ class PaymentLinkService {
         $this->auditLog?->record($clubId, 'fee', $link->getFeeId(), 'payment_link_withdraw');
     }
 
+    /**
+     * Gives up all active links of the club, for when they cannot be withdrawn: the key is gone (a restored backup does not
+     * bring it back) or another Mollie account is wanted, which the key service refuses while links are active. First as
+     * much as possible is done the proper way (paid links are booked, the others archived at Mollie); only what is left is
+     * dropped here, so the fees can be collected another way again. A payment through a dropped link is no longer booked,
+     * so the links that may still be paid at Mollie are named.
+     *
+     * @return array{closed: int, discarded: int, stillPayable: string[]} stillPayable: Mollie's ids of the dropped links
+     */
+    public function discardActive(int $clubId): array {
+        $key = $this->keys->keyFor($clubId);
+        $closed = 0;
+        $discarded = 0;
+        $stillPayable = [];
+        foreach ($this->links->findByStatusInClub('active', $clubId) as $link) {
+            if ($key !== null && $link->getLinkId() !== null) {
+                try {
+                    if ($this->close($link, $key) !== 'active') {
+                        $closed++;
+                        continue;
+                    }
+                } catch (DependencyMissingException|ValidationException) {
+                    // Mollie cannot be asked or refuses the key: dropped below
+                }
+            }
+            $dropped = $this->locked($clubId, function () use ($link, $clubId): bool {
+                try {
+                    $current = $this->links->findInClub($link->getId(), $clubId);
+                } catch (DoesNotExistException) {
+                    return false;
+                }
+                if ($current->getStatus() !== 'active') {
+                    return false;
+                }
+                $current->setStatus('discarded');
+                $this->links->update($current);
+                return true;
+            });
+            if ($dropped) {
+                $discarded++;
+                if ($link->getLinkId() !== null) {
+                    $stillPayable[] = $link->getLinkId();
+                }
+            }
+        }
+        if ($closed + $discarded > 0) {
+            $this->auditLog?->record($clubId, 'fee', 0, 'payment_links_discarded', ['closed' => $closed, 'discarded' => $discarded]);
+        }
+        return ['closed' => $closed, 'discarded' => $discarded, 'stillPayable' => $stillPayable];
+    }
+
     /** An unexpected payment has been dealt with by hand (refunded, booked, …). */
     public function resolve(int $clubId, int $id): void {
         $link = $this->find($clubId, $id, 'unexpected');

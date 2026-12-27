@@ -33,6 +33,7 @@ return [
         ['name' => 'mollie#show', 'url' => '/clubs/{clubId}/mollie', 'verb' => 'GET'],
         ['name' => 'mollie#update', 'url' => '/clubs/{clubId}/mollie', 'verb' => 'PUT'],
         ['name' => 'mollie#destroy', 'url' => '/clubs/{clubId}/mollie', 'verb' => 'DELETE'],
+        ['name' => 'mollie#discardLinks', 'url' => '/clubs/{clubId}/mollie/discard-links', 'verb' => 'POST'],
         ['name' => 'paymentLink#index', 'url' => '/payment-links', 'verb' => 'GET'],
         ['name' => 'paymentLink#send', 'url' => '/payment-links', 'verb' => 'POST'],
         ['name' => 'paymentLink#check', 'url' => '/payment-links/check', 'verb' => 'POST'],

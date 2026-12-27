@@ -47,6 +47,7 @@ Alle Adressen liegen unter `/index.php/apps/verein`. Anfragen brauchen eine ange
 | GET | `/clubs/{clubId}/mollie` | `verein.club.manage` |
 | PUT | `/clubs/{clubId}/mollie` | `verein.club.manage` |
 | DELETE | `/clubs/{clubId}/mollie` | `verein.club.manage` |
+| POST | `/clubs/{clubId}/mollie/discard-links` | `verein.club.manage` |
 
 ## Online-Zahlung: Zahlungslinks
 

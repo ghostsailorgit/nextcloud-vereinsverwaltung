@@ -20,6 +20,11 @@
         <NcButton v-if="status?.configured" type="button" variant="tertiary" :disabled="busy" @click="remove">{{ t('verein', 'Remove key') }}</NcButton>
       </div>
     </form>
+    <div v-if="status?.activeLinks > 0" class="links-box">
+      <p><strong>{{ t('verein', 'Active payment links: {count}', { count: status.activeLinks }) }}</strong></p>
+      <p class="hint">{{ t('verein', 'Use this if the links cannot be withdrawn, for example because the key was lost after restoring a backup or you want to switch to another Mollie account. The fees can then be collected another way (SEPA, by hand). Payments that arrive through a discarded link are no longer booked: check Mollie for them.') }}</p>
+      <NcButton type="button" variant="error" :disabled="busy" @click="discard">{{ t('verein', 'Discard payment links') }}</NcButton>
+    </div>
   </div>
 </template>
 
@@ -63,7 +68,24 @@ export default {
       await run(() => api.delete(url), t('verein', 'Mollie API key removed'))
     }
 
-    return { t, status, apiKey, busy, save, remove }
+    const discard = async () => {
+      if (!(await confirmAction(t('verein', 'Discard payment links'), t('verein', 'Discard the active payment links of this club?') + ' ' + t('verein', 'Paid links are booked first, the others are archived at Mollie where that is still possible and then dropped here.'), { labelConfirm: t('verein', 'Discard'), severity: 'error' }))) return
+      busy.value = true
+      try {
+        const data = (await api.post(`${url}/discard-links`, {})).data.data
+        status.value = data.status
+        showSuccess(t('verein', 'Payment links discarded'))
+        if (data.stillPayable?.length) {
+          showError(t('verein', '{count} of them could not be archived at Mollie, please do it there: {ids}', { count: data.stillPayable.length, ids: data.stillPayable.join(', ') }), { timeout: -1 })
+        }
+      } catch (error) {
+        showError(extractErrorMessage(error, t('verein', 'Action failed')))
+      } finally {
+        busy.value = false
+      }
+    }
+
+    return { t, status, apiKey, busy, save, remove, discard }
   }
 }
 </script>
@@ -77,6 +99,7 @@ export default {
 }
 .card h3 { margin-top: 0; }
 .hint { color: var(--color-text-maxcontrast); }
+.links-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .badge {
   background: var(--color-primary-element);

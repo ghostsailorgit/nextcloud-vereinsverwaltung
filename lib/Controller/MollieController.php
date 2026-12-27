@@ -7,6 +7,7 @@ namespace OCA\Verein\Controller;
 
 use OCA\Verein\Attributes\RequirePermission;
 use OCA\Verein\Service\MollieKeyService;
+use OCA\Verein\Service\PaymentLinkService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -17,7 +18,7 @@ use OCP\IRequest;
 class MollieController extends Controller {
     use RespondsWithErrors;
 
-    public function __construct($AppName, IRequest $request, private MollieKeyService $keys) {
+    public function __construct($AppName, IRequest $request, private MollieKeyService $keys, private PaymentLinkService $links) {
         parent::__construct($AppName, $request);
     }
 
@@ -51,6 +52,17 @@ class MollieController extends Controller {
             $this->keys->remove($clubId);
             return $this->keys->status($clubId);
         });
+    }
+
+    /**
+     * Gives up the club's active payment links when they cannot be withdrawn (no key any more, another Mollie account
+     * wanted). Without this the key could be neither replaced nor removed and the club not be deleted.
+     *
+     * @NoAdminRequired
+     */
+    #[RequirePermission('verein.club.manage')]
+    public function discardLinks(int $clubId): JSONResponse {
+        return $this->answer(fn () => $this->links->discardActive($clubId) + ['status' => $this->keys->status($clubId)]);
     }
 
     private function answer(callable $action): JSONResponse {

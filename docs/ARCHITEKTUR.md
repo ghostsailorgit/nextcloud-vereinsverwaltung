@@ -292,6 +292,11 @@ Zahlungslinks per E-Mail, freiwillig je Verein; ohne API-Schlüssel ändert sich
 - Solange Links aktiv sind, lässt sich der Schlüssel nicht entfernen und nur durch einen desselben Mollie-Profils (und
   derselben Art, Test oder Live) ersetzen: Mit einem anderen könnte die App die Zahlungen nicht mehr sehen. Aus demselben Grund lässt sich ein Verein
   mit aktiven Links nicht löschen.
+  Ausweg, wenn sich die Links nicht zurückziehen lassen (Schlüssel nach einer Wiederherstellung verloren, anderes Konto
+  gewünscht): `POST /clubs/{clubId}/mollie/discard-links` (`PaymentLinkService::discardActive()`, Recht „Verein verwalten“).
+  Bezahlte Links werden zuerst verbucht, die übrigen mit dem Schlüssel bei Mollie archiviert, was dann noch aktiv ist,
+  bekommt hier den Status `discarded`. Die Antwort nennt die Mollie-Nummern der Links, die dort noch bezahlbar sein
+  können, denn eine Zahlung darüber wird nicht mehr verbucht.
 
 **Zahlungslinks** (`PaymentLinkService`, Tabelle `verein_payment_links`, Recht „Beiträge bearbeiten“):
 - Ein Link je offenem oder überfälligem Beitrag, einmal bezahlbar, eine E-Mail je zahlender Person (`FeePayer`). Nicht
