@@ -211,8 +211,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     its "Not" column and fails on those words. Dates and amounts are never formatted into a text: `js/format.js`
     (formatMoney/formatDate, the account's locale) in the browser, `L10n\Formats` in PHP (documents in the DocumentL10n
     language); stored values stay internal ids (salutation `Herr`…, role `admin`…), the UI/CSV show labels, the import
-    accepts both. PDFs use `PdfExporter::FONT` (DejaVu Sans from `fonts/`, loaded by `TcpdfLoader`). Add the German text to `l10n/de.json`
-    (the only hand-edited file) and run `php scripts/l10n.php build`; `L10nTest` fails on a missing translation or outdated
+    accepts both. PDFs use `PdfExporter::FONT` (DejaVu Sans from `fonts/`, loaded by `TcpdfLoader`). Add the German, Dutch and French text to `l10n/de.json`, `nl.json` and `fr.json`
+    (the only hand-edited files; Dutch and French terms: `docs/GLOSSARY.md`) and run `php scripts/l10n.php build`; `L10nTest` fails on a missing translation or outdated
     generated files. PHP classes take `?IL10N $l10n = null` as their last constructor argument and fall back to
     `L10n\SourceL10n` (English); a manual DI factory in `Application.php` must pass `IL10N::class`, and unit tests pass
     `l10n: SourceL10n::fromAppLanguage('de')` so they keep asserting the German texts. Messages go out in the requesting
