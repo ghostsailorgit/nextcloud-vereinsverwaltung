@@ -574,7 +574,7 @@
                     <NcActionButton
                       v-if="canManage && member.editable !== false"
                       close-after-click
-                      @click="deleteMember(member.id)"
+                      @click="removeTarget = member"
                     >
                       {{ t('verein', 'Remove from club') }}
                     </NcActionButton>
@@ -595,6 +595,12 @@
       </div>
       <p v-if="filteredMembers.length === 0" class="empty-state">{{ (searchQuery.trim() || groupFilter || fieldFilterCondition) ? t('verein', 'No members found') : t('verein', 'No members in this category') }}</p>
     </div>
+
+    <RemoveMemberDialog
+      :member="removeTarget"
+      @close="removeTarget = null"
+      @done="memberRemoved"
+    />
 
     <AnonymizeDialog
       :member="anonymizeTarget"
@@ -639,6 +645,7 @@ import NcSelectUsers from '@nextcloud/vue/components/NcSelectUsers'
 import Alert from './Alert.vue'
 import ExportButtons from './ExportButtons.vue'
 import AnonymizeDialog from './AnonymizeDialog.vue'
+import RemoveMemberDialog from './RemoveMemberDialog.vue'
 import MemberImport from './MemberImport.vue'
 import BulkDialog from './BulkDialog.vue'
 
@@ -692,6 +699,7 @@ export default {
     Alert,
     ExportButtons,
     AnonymizeDialog,
+    RemoveMemberDialog,
     MemberImport,
     BulkDialog
   },
@@ -1223,21 +1231,11 @@ export default {
       userOptions.value = []
     }
 
-    const deleteMember = async (id) => {
-      if (!(await confirmAction(t('verein', 'Remove from the club'), t('verein', 'Remove this member from the club? Paid fees stay on record in the fee list, open fees are canceled; the person remains in other clubs.'), { labelConfirm: t('verein', 'Remove'), severity: 'error' }))) return
-
-      loading.value = true
-      try {
-        await api.delete(`members/${id}`)
-        showSuccess(t('verein', 'Member deleted'))
-        if (editingId.value === id) cancelEdit()
-        await fetchMembers()
-      } catch (error) {
-        console.error('Error deleting member:', error)
-        showError(extractErrorMessage(error, t('verein', 'Error deleting the member')))
-      } finally {
-        loading.value = false
-      }
+    const removeTarget = ref(null)
+    const memberRemoved = async (id) => {
+      removeTarget.value = null
+      if (editingId.value === id) cancelEdit()
+      await fetchMembers()
     }
 
     const deactivateMember = async (id) => {
@@ -1385,7 +1383,8 @@ export default {
       showForm,
       formSection,
       cancelEdit,
-      deleteMember,
+      removeTarget,
+      memberRemoved,
       deactivateMember,
       activateMember,
       anonymizeTarget,
