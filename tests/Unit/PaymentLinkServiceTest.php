@@ -110,8 +110,11 @@ class PaymentLinkServiceTest extends TestCase {
         $audit->method('record')->willReturnCallback(function (...$a): void {
             $this->audit[] = $a;
         });
+        $zone = $this->createMock(\OCP\IDateTimeZone::class);
+        $zone->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+        $clock = new \OCA\Verein\Service\Clock($this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class), $zone);
         $this->service = new PaymentLinkService($linkMapper, $feeMapper, $memberMapper, $clubs, $keys, $client, $mailer,
-            $this->createMock(IDBConnection::class), $this->createMock(LoggerInterface::class), $audit, SourceL10n::fromAppLanguage('de'));
+            $this->createMock(IDBConnection::class), $this->createMock(LoggerInterface::class), $audit, SourceL10n::fromAppLanguage('de'), clock: $clock);
 
         $this->member(1, 'Erika', 'erika@example.org');
         $this->fee(10, 1, 24.0);
@@ -169,7 +172,7 @@ class PaymentLinkServiceTest extends TestCase {
 
     private function pay(string $linkId, string $status = 'paid', string $amount = '24.00', string $currency = 'EUR'): void {
         $this->mollie[$linkId]['payments'][] = ['id' => 'tr_1', 'status' => $status, 'amount' => ['value' => $amount, 'currency' => $currency]]
-            + ($status === 'paid' ? ['paidAt' => '2026-12-24T10:00:00+01:00'] : []);
+            + ($status === 'paid' ? ['paidAt' => '2026-12-24T23:30:00+00:00'] : []);
     }
 
     public function testSendingCreatesOneLinkPerFeeAndMailsTheMember(): void {
@@ -317,11 +320,23 @@ class PaymentLinkServiceTest extends TestCase {
         $this->pay('pl_1');
         $this->service->reconcile();
         $this->assertSame('paid', $this->fees[10]->getStatus());
-        $this->assertSame('2026-12-24 09:00:00', $this->fees[10]->getPaidDate(), 'the time of the payment, in UTC');
+        $this->assertSame('2026-12-25 00:30:00', $this->fees[10]->getPaidDate(), 'the time of the payment, in local time');
         $this->assertSame('paid', $this->links[1]->getStatus());
         $this->assertSame('tr_1', $this->links[1]->getPaymentId());
         $this->service->reconcile();
         $this->assertSame('paid', $this->links[1]->getStatus());
+    }
+
+    /** The job starts with the link not checked for the longest time: one Mollie cannot answer for must not stay first. */
+    public function testALinkWithoutAUsableAnswerMovesToTheEndOfTheQueue(): void {
+        $this->service->send(self::CLUB, [10]);
+        $this->links[1]->setCheckedAt('2026-01-01 00:00:00');
+        $this->during = fn () => throw new DependencyMissingException('HTTP 410');
+
+        $this->service->reconcile();
+
+        $this->assertGreaterThan('2026-01-01 00:00:00', $this->links[1]->getCheckedAt());
+        $this->assertSame('active', $this->links[1]->getStatus());
     }
 
     /** @dataProvider unpaid */

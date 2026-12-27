@@ -284,7 +284,8 @@ Zahlungslinks per E-Mail, freiwillig je Verein; ohne API-Schlüssel ändert sich
 - **Abgleich statt Webhook:** `PaymentLinkJob` (alle 10 Minuten, höchstens 200 Links je Lauf, die am längsten nicht geprüften
   zuerst) fragt je aktivem Link die Zahlungen ab. Ist bezahlt und der Beitrag noch offen mit demselben Betrag, wird er „bezahlt“.
   Passt der Beitrag nicht mehr zum Link (storniert, gelöscht, von Hand bezahlt, anderer Betrag), wird der Link bei Mollie
-  archiviert. So muss keine Stelle, die Beiträge ändert, an Links denken.
+  archiviert. So muss keine Stelle, die Beiträge ändert, an Links denken. Gibt Mollie zu einem Link keine brauchbare Antwort,
+  endet der Lauf (meist ist Mollie dann nicht erreichbar), aber der Link kommt ans Ende der Reihe, damit er die anderen nicht dauerhaft aufhält.
 - **Kein doppelter Einzug:** Ein Beitrag mit aktivem Link kommt nicht in die SEPA-Datei, sondern mit Grund in „nicht enthalten“.
   Link anlegen und SEPA-Export sperren beide den Verein (`lockForUpdate`). Zurückgezogen gilt ein Link erst, wenn er
   archiviert ist **und** keine Zahlung mehr läuft (`open`, `pending`, `authorized`): Eine schon geöffnete Zahlungsseite lässt

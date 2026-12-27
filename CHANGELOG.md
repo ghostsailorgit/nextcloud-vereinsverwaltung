@@ -13,6 +13,10 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 - Jeder Aufruf bei Mollie steht zur Fehlersuche im Nextcloud-Log, mit Mollies Begründung bei einer Ablehnung, aber ohne Schlüssel und Mitgliedsdaten.
 - **Niederländisch und Französisch:** Oberfläche, Meldungen und Dokumente gibt es jetzt auch auf Niederländisch (`l10n/nl.json`, „je“) und Französisch (`l10n/fr.json`, „vous“), mit belgischen Fachbegriffen (Domiciliëring/domiciliation, Mededeling/communication). Welche Sprache erscheint, richtet sich wie bisher nach der Sprache des Kontos bzw. der Instanz. Der CSV-Import erkennt weiterhin nur englische und deutsche Überschriften.
 
+### 🐛 Behoben
+- **Ein Zahlungslink hält die anderen nicht mehr auf:** Gab Mollie zu einem Link dauerhaft keine brauchbare Antwort, prüfte der Hintergrundjob immer wieder nur diesen, und Zahlungen aller Vereine blieben unverbucht.
+- **Online-Zahlungen stehen mit dem richtigen Tag in der Liste:** Zahlungen kurz nach Mitternacht erschienen mit dem Vortag (gespeichert wurde die UTC-Zeit).
+
 ### 🔒 Sicherheit
 - **Mitglied mit verknüpftem Konto entfernen nur mit „Rollen verwalten“:** Wer nur Mitglieder verwalten darf, konnte ein Mitglied mit verknüpftem Nextcloud-Konto aus dem Verein entfernen und ihm so die Rechte aus seiner Mitgliedschaft nehmen, obwohl Austrittsdatum und Deaktivieren dafür schon „Rollen verwalten“ verlangen. Entfernen verlangt jetzt dasselbe Recht.
 

@@ -61,7 +61,8 @@ class PaymentLinkService {
         private LoggerInterface $logger,
         private ?AuditLogService $auditLog = null,
         ?IL10N $l10n = null,
-        ?DocumentL10n $documentL10n = null
+        ?DocumentL10n $documentL10n = null,
+        private ?Clock $clock = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         $this->doc = $documentL10n?->get() ?? $this->l;
@@ -206,7 +207,9 @@ class PaymentLinkService {
                     $this->check($link, $key);
                 }
             } catch (DependencyMissingException) {
-                return; // logged by the client; the next run tries again
+                // logged by the client; the next run tries again, starting with the others: it may be only this link
+                $this->touch($link);
+                return;
             } catch (\Throwable $e) {
                 $this->logger->warning('Payment link {id} could not be checked: {error}', ['app' => 'verein', 'id' => $link->getId(), 'error' => get_class($e)]);
             }
@@ -229,7 +232,7 @@ class PaymentLinkService {
         } else {
             $failed = array_filter($payments, fn (array $p) => in_array($p['status'] ?? null, self::UNSUCCESSFUL, true));
             if ($failed !== []) {
-                $link->setFailedAt(max(array_map(fn (array $p) => self::utc($p['failedAt'] ?? $p['canceledAt'] ?? $p['expiredAt'] ?? $p['createdAt'] ?? null), $failed)));
+                $link->setFailedAt(max(array_map(fn (array $p) => self::storedTime($p['failedAt'] ?? $p['canceledAt'] ?? $p['expiredAt'] ?? $p['createdAt'] ?? null), $failed)));
                 $this->links->update($link);
             }
         }
@@ -303,7 +306,7 @@ class PaymentLinkService {
             $fee = $this->feeOf($link);
             $matches = $fee !== null && $this->matches($link, $fee)
                 && ($payment['amount'] ?? null) == $this->amount($link->getAmountCents());
-            $booked = $matches && $this->fees->markPaidInClub($clubId, [$link->getFeeId()], self::utc($payment['paidAt'] ?? null), self::PAYABLE) === 1;
+            $booked = $matches && $this->fees->markPaidInClub($clubId, [$link->getFeeId()], self::storedTime($payment['paidAt'] ?? null, Clock::nowOf($this->clock)->getTimezone()), self::PAYABLE) === 1;
             $current->setStatus($booked ? 'paid' : 'unexpected');
             $current->setPaymentId((string)($payment['id'] ?? ''));
             $this->links->update($current);
@@ -519,12 +522,12 @@ The board
         return ['currency' => 'EUR', 'value' => number_format($cents / 100, 2, '.', '')];
     }
 
-    private static function utc(?string $time): string {
+    private static function storedTime(?string $time, \DateTimeZone $zone = new \DateTimeZone('UTC')): string {
         try {
             $time = new \DateTimeImmutable($time ?? 'now');
         } catch (\Exception) {
             $time = new \DateTimeImmutable();
         }
-        return $time->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        return $time->setTimezone($zone)->format('Y-m-d H:i:s');
     }
 }
