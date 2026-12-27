@@ -14,6 +14,7 @@ Stand: Version 1.30.0-beta.1. Die Reihenfolge ist keine Zusage, sondern die aktu
 | Rechte | Rollen je Verein, auch nur für einzelne Gruppen (Abteilungsleitungen), automatische Rechte aus der Vereinsfunktion, Ämter je Verein als Bezeichnung, Selbstauskunft „Meine Daten“ |
 | Beiträge | Kategorien (ein Betrag oder nach Alter gestaffelt mit einstellbarem Stichtag, jährlich bis monatlich zahlbar, einmalige Aufnahmegebühr, eigener Verwendungszweck), Beitragslauf mit Vorschau (wahlweise anteilig bei Eintritt im laufenden Jahr, oder Eintrittsjahr ganz beitragsfrei per Häkchen am Mitglied), Überfällige markieren, Mahnwesen (Zahlungserinnerung, 1. und letzte Mahnung, Schreiben per E-Mail über den Nextcloud-Mailserver oder als PDF), Mitglieder deaktivieren, zusätzlicher Beitrag je Gruppe (Abteilungsbeiträge), je Mitglied abweichend |
 | SEPA | Lastschriftdatei (pain.008.001.02) je Verein und Konto, in der CI gegen das offizielle Schema geprüft, SEPA-Zeichensatz, Einzug nie vor Fälligkeit, Einzugsdatum nach Bankarbeitstagen oder frei wählbar, freiwillige Vorabankündigung per E-Mail, Mandatsverwaltung, Meldung nicht einziehbarer Beiträge mit Grund, Einzugsläufe mit Status „im Einzug“ (kein doppelter Einzug, danach bezahlt oder zurück auf offen), Buchungsübersicht je Einzug (CSV) |
+| Online-Zahlung | Zahlungslinks von Mollie per E-Mail, eigener API-Schlüssel je Verein (auch Testschlüssel), bezahlte Beiträge werden automatisch verbucht, kein doppelter Einzug per SEPA |
 | Kalender | Geburtstage und Jubiläen je Verein als App-Kalender über Nextclouds öffentliche Schnittstelle, sichtbar nur für ausgewählte Gruppen |
 | Adressbuch | Aktive Mitglieder je Verein als schreibgeschütztes App-Adressbuch (Kontakte-App, Thunderbird, Handy über CardDAV) mit Funktion, Amt und Gruppen als Kategorien, Adresse, Geburtsdatum und freigegebene Fotos nur auf Wunsch, sichtbar nur für ausgewählte Gruppen |
 | Sicherheit und Betrieb | Rechte- und CSRF-Prüfung pro Endpunkt (per Test erzwungen), Sicherheits-Audit 11/2026 umgesetzt (Rechte an vereinsübergreifenden Personendaten, Abteilungsleitungen ohne Beitragsfelder), tägliche Sicherung mit Wiederherstellung über `occ` oder die Oberfläche, Änderungsprotokoll mit Aufbewahrungsfristen, einheitliche Fehlerbehandlung |
@@ -34,8 +35,17 @@ Stand: Version 1.30.0-beta.1. Die Reihenfolge ist keine Zusage, sondern die aktu
 
 - **Zusammenarbeit mit der App [Vereinsbuchhaltung](https://apps.nextcloud.com/apps/vereinsbuchhaltung)** eines anderen Entwicklers statt einer eigenen Finanzbuchhaltung: Schnittstellen, keine Zusammenlegung der Apps. Die Buchungsübersicht je Einzug ist der erste Schritt; Buchungen direkt zu übergeben bräuchte dort eine öffentliche Schnittstelle.
 
+### Online-Zahlung über Mollie, nächste Schritte
+
+Zahlungslinks per E-Mail gibt es (siehe „Fertig“). Offen:
+
+- **„Jetzt bezahlen“ unter „Meine Daten“**: nur für die eigenen offenen Beiträge, mit demselben Link wie in der E-Mail. Stammdaten und Bankverbindung bleiben dort schreibgeschützt.
+
+**Nicht geplant:** wiederkehrender Einzug über Mollie (dafür gibt es den SEPA-Export), Rückerstattungen aus der App (Rückerstattung im Mollie-Konto, Beitrag von Hand wieder öffnen) und weitere Zahlungsanbieter.
+
 ## Bekannte Einschränkungen
 
+- Zahlungen über Mollie erscheinen erst nach einigen Minuten (Hintergrundjob, kein Webhook). Rückerstattungen und Rückbuchungen erkennt die App nicht.
 - Die SEPA-Datei wird gegen das offizielle ISO-20022-Schema geprüft, aber noch nicht mit der Software einer Bank; vor dem ersten Einzug bitte mit dem Prüfwerkzeug der eigenen Bank kontrollieren.
 - Die Vorabankündigung (Pre-Notification) ist freiwillig: per E-Mail aus dem Reiter „SEPA-Export“ oder auf eigenem Weg (Beitragsrechnung, Satzung, Papier). Wer keine E-Mail-Adresse hat, muss anders informiert werden; die App nennt diese Mitglieder.
 - Alle Einzüge werden als Folgelastschrift (RCUR) gekennzeichnet; Erst- und Einmallastschriften gibt es nicht.

@@ -92,6 +92,11 @@ const ACTIONS = {
   dunning: t('verein', 'reminder sent'),
   dunning_email: t('verein', 'reminders sent by email'),
   sepa_notice: t('verein', 'advance notice of the direct debit sent'),
+  payment_link: t('verein', 'payment links sent by email'),
+  payment_link_withdraw: t('verein', 'payment link withdrawn'),
+  payment_received: t('verein', 'paid online'),
+  payment_unexpected: t('verein', 'online payment not booked, the fee had changed'),
+  payment_resolved: t('verein', 'unexpected online payment dealt with'),
   welcome_mail: t('verein', 'membership confirmation sent'),
   welcome_pdf: t('verein', 'membership confirmation created as PDF'),
   photo_add: t('verein', 'photo added'),
@@ -116,7 +121,9 @@ const FIELDS = {
   status: t('verein', 'Status'), dueDate: t('verein', 'Due on'), description: t('verein', 'Comment'), period: t('verein', 'Fee year'), memberId: t('verein', 'Person'),
   isDefault: t('verein', 'default'), label: t('verein', 'Label'), creditorId: t('verein', 'Creditor ID'), permissions: t('verein', 'Permissions'),
   roleId: t('verein', 'Role'), documentsPath: t('verein', 'Team folder'), calendarGroups: t('verein', 'Calendar groups'), addressBookGroups: t('verein', 'Address book groups'), addressBookFields: t('verein', 'Address book fields'), paidDate: t('verein', 'Paid on'),
-  roleMapping: t('verein', 'Automatic permissions')
+  roleMapping: t('verein', 'Automatic permissions'),
+  paymentId: t('verein', 'Payment'),
+  mollieKey: t('verein', 'Mollie API key')
 }
 const DATE_FIELDS = ['joinDate', 'leaveDate', 'dueDate', 'paidDate', 'birthDate', 'mandateDate']
 

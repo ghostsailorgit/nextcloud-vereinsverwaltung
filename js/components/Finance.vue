@@ -24,6 +24,7 @@
     <div v-if="canWriteFinance" class="tools">
       <FeeRun @done="fetchFees" />
       <Dunning @done="fetchFees" />
+      <PaymentLinks v-if="loaded" :fees="fees" @done="fetchFees" />
     </div>
 
     <!-- Add a single fee: opened from the list header -->
@@ -178,19 +179,21 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import ExportButtons from './ExportButtons.vue'
 import FeeRun from './FeeRun.vue'
 import Dunning, { DUNNING_LEVELS } from './Dunning.vue'
+import PaymentLinks from './PaymentLinks.vue'
 import { can } from '../store/club'
 import axios from '@nextcloud/axios'
 import { absoluteUrl as generateUrl } from '../absoluteUrl'
 
 export default {
   name: 'Finance',
-  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, ExportButtons, FeeRun, Dunning },
+  components: { NcActionButton, NcActions, NcButton, NcTextField, NcSelect, ExportButtons, FeeRun, Dunning, PaymentLinks },
   setup() {
     const canWriteFinance = computed(() => can('verein.finance.write'))
     const fees = ref([])
     const members = ref([])
     const loading = ref(false)
     const editingId = ref(null)
+    const loaded = ref(false)
 
     // backend (ValidationService::validateFeeStatus) only accepts these 5 values ('collecting' is set by the SEPA export)
     const statusOptions = [
@@ -230,6 +233,7 @@ export default {
       try {
         const response = await api.get('finance')
         fees.value = response.data.fees || []
+        loaded.value = true
       } catch (error) {
         console.error('Error fetching fees:', error)
         showError(extractErrorMessage(error, t('verein', 'Error loading the fees')))
@@ -340,6 +344,7 @@ export default {
     return {
       t,
       canWriteFinance,
+      loaded,
       showForm,
       formSection,
       openForm,

@@ -74,6 +74,7 @@ Es werden keine zus√§tzlichen PHP-Erweiterungen, Programme oder System-Cron ben√
     <background-jobs>
         <job>OCA\Verein\BackgroundJob\DailyBackupJob</job>
         <job>OCA\Verein\BackgroundJob\AuditLogCleanupJob</job>
+        <job>OCA\Verein\BackgroundJob\PaymentLinkJob</job>
     </background-jobs>
 
     <repair-steps>

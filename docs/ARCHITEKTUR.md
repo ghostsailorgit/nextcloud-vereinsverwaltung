@@ -20,6 +20,7 @@ Verein ──< Mitgliedschaft >── Person ── (optional) Nextcloud-Konto
 | Tabelle | Inhalt |
 |---|---|
 | `verein_clubs` | Name (eindeutig), Team-Ordner, Kalendergruppen, Adressbuch-Gruppen und -Zusatzfelder, Zuordnung „Vereinsfunktion → App-Rolle“ |
+| `verein_payment_links` | Zahlungslinks von Mollie je Beitrag, mit Status |
 | `verein_club_accounts` | Bankkonten eines Vereins, ein Standardkonto |
 | `verein_members` | Personen: Anschrift, Geburtsdatum, eigene IBAN/BIC, verknüpftes Nextcloud-Konto, `anonymized_at` (siehe „Anonymisieren“) |
 | `verein_memberships` | Person × Verein: Funktion, Eintritt, Austritt (Datum oder `leave_unknown`: ausgetreten, Datum unbekannt), Mandat (Referenz, Datum, Datei), eigene Mitgliedsnummer (`member_number`, je Verein eindeutig, geprüft im `MemberService`) |
@@ -187,7 +188,7 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
   Geht der anteiligen Berechnung vor, falls ein Lauf beides gleichzeitig hätte (`FeeRunService::plan()`).
 - **Nach dem SEPA-Export** bietet die Seite an, genau die exportierten Beiträge als bezahlt zu markieren (erst nach dem Einreichen bei der Bank).
 - **Überfällige markieren** setzt offene Beiträge mit abgelaufener Fälligkeit auf „überfällig“.
-- **Mahnwesen** (`DunningService`, Reiter „Finanzen“, Recht „Finanzen bearbeiten“): Beiträge, die offen oder überfällig und seit
+- **Mahnwesen** (`DunningService`, Reiter „Finanzen“, Recht „Beiträge bearbeiten“): Beiträge, die offen oder überfällig und seit
   mindestens N Tagen fällig sind, ergeben ein Schreiben je Person mit allen solchen Beiträgen. Stufe = höchste bisherige Stufe
   der Beiträge + 1: Zahlungserinnerung, 1. Mahnung, 2. und letzte Mahnung; danach wird die Person mit Grund übersprungen.
   Übersprungen werden außerdem deaktivierte (keine Zahlungsvorgänge), anonymisierte und verstorbene Personen (deren Beiträge
@@ -254,6 +255,51 @@ Oberfläche schickt 20), jede Zeile über `MemberService::create()` samt Protoko
 - Ist der Kontoinhaber verstorben, wird nicht eingezogen (das Mandat endet mit dem Tod).
 - `SepaServiceTest` prüft die Datei gegen das offizielle Schema pain.008.001.02; die XSD wird wegen der ISO-Lizenz nicht
   eingecheckt, sondern in der CI geladen (Commit und Prüfsumme fest, siehe `.github/workflows/tests.yml`).
+
+## Online-Zahlung (Mollie)
+Zahlungslinks per E-Mail, freiwillig je Verein; ohne API-Schlüssel ändert sich nichts.
+- Jeder Verein hinterlegt seinen eigenen API-Schlüssel (`PUT /clubs/{clubId}/mollie`, Recht „Verein verwalten“ wie bei den
+  Bankkonten). Es gibt keinen Schlüssel für die ganze Instanz und keinen Rückfall auf den eines anderen Vereins.
+- Gespeichert wird nur, was Mollie annimmt: `MollieKeyService` fragt `GET /v2/profiles/me` und zeigt danach den Namen des
+  Mollie-Profils und ob es ein Test- oder Live-Schlüssel ist. Ist Mollie nicht erreichbar, bleibt der alte Schlüssel.
+- Er liegt verschlüsselt in Nextclouds `ICredentialsManager`, nicht in den Tabellen der App, und damit nicht in Sicherungen.
+  Keine Antwort enthält ihn; das Protokoll nennt nur `test` oder `live`, das Nextcloud-Log nie.
+- **Fehlersuche:** `MollieClient` schreibt jeden Aufruf ins Nextcloud-Log: Methode, Pfad, Status und Dauer, bei einer Ablehnung
+  auch Mollies Begründung (`title`, `field`, `detail`), nie den Schlüssel oder ganze Inhalte. Erfolgreiche Aufrufe haben die
+  Stufe „info“ (in Nextcloud normalerweise ausgeblendet), alles andere „warning“. Wie lange das Log aufbewahrt wird, legt die
+  Nextcloud-Administration fest.
+- Beim Löschen des Vereins und bei jeder Wiederherstellung wird er entfernt: Danach kann dieselbe Vereins-ID ein anderer
+  Verein sein, dessen Zahlungen sonst auf dem falschen Konto landen würden.
+- Solange Links aktiv sind, lässt sich der Schlüssel nicht entfernen und nur durch einen desselben Mollie-Profils (und
+  derselben Art, Test oder Live) ersetzen: Mit einem anderen könnte die App die Zahlungen nicht mehr sehen. Aus demselben Grund lässt sich ein Verein
+  mit aktiven Links nicht löschen.
+
+**Zahlungslinks** (`PaymentLinkService`, Tabelle `verein_payment_links`, Recht „Beiträge bearbeiten“):
+- Ein Link je offenem oder überfälligem Beitrag, einmal bezahlbar, eine E-Mail je zahlender Person (`FeePayer`). Nicht
+  verschickt wird bei ausgetragenen, deaktivierten oder verstorbenen Mitgliedern und ohne E-Mail-Adresse; das wird mit Grund angezeigt.
+  Schlägt die E-Mail fehl, wird ein neu angelegter Link wieder zurückgezogen.
+- Mollie erhält Betrag, Vereinsname und Beitragsnummer, keine Namen, Adressen oder Beitragstexte.
+- **Status:** `active` → `paid` (verbucht), `closed` (zurückgezogen, nichts bezahlt) oder `unexpected` (bezahlt, aber der Beitrag
+  passte nicht mehr) → `resolved` (von Hand erledigt).
+- **Abgleich statt Webhook:** `PaymentLinkJob` (alle 10 Minuten, höchstens 200 Links je Lauf, die am längsten nicht geprüften
+  zuerst) fragt je aktivem Link die Zahlungen ab. Ist bezahlt und der Beitrag noch offen mit demselben Betrag, wird er „bezahlt“.
+  Passt der Beitrag nicht mehr zum Link (storniert, gelöscht, von Hand bezahlt, anderer Betrag), wird der Link bei Mollie
+  archiviert. So muss keine Stelle, die Beiträge ändert, an Links denken.
+- **Kein doppelter Einzug:** Ein Beitrag mit aktivem Link kommt nicht in die SEPA-Datei, sondern mit Grund in „nicht enthalten“.
+  Link anlegen und SEPA-Export sperren beide den Verein (`lockForUpdate`). Zurückgezogen gilt ein Link erst, wenn er
+  archiviert ist **und** keine Zahlung mehr läuft (`open`, `pending`, `authorized`): Eine schon geöffnete Zahlungsseite lässt
+  sich trotz Archivieren noch bezahlen (im Testmodus geprüft). Auch `failed` gilt in der ersten Stunde als laufend, denn bei
+  Mollie ist das nicht immer endgültig (im Testmodus wurde daraus noch `expired`).
+- Fehlgeschlagene, abgebrochene und abgelaufene Zahlungsversuche ändern am Link nichts (er bleibt bezahlbar); der Zeitpunkt des
+  letzten (`failed_at`) steht im Reiter „Finanzen“ neben dem Link. Mollie führt eine Zahlung nach einem
+  Fehlschlag meist als `open` weiter (die Person kann es erneut versuchen) und meldet erst nach Ablauf (im Testmodus
+  nach 15 Minuten) `expired`. Das ist nicht davon zu unterscheiden, dass jemand den Link nur geöffnet hat; deshalb steht dort
+  „nicht abgeschlossen“ statt „fehlgeschlagen“. Weil Mollie den Fehlschlag nicht deutlich anzeigt, sagt die E-Mail, dass man es
+  mit demselben Link erneut versuchen kann.
+- Geld für einen nicht mehr passenden Beitrag wird nie still verbucht, sondern im Reiter „Finanzen“ gemeldet.
+- Rückerstattungen und Rückbuchungen erkennt die App nicht; der Beitrag wird dann von Hand wieder geöffnet.
+- Datenschutz: Mollie verarbeitet die Zahlungsdaten der Mitglieder; der Verein nennt das in seiner Datenschutzerklärung. Mollie
+  berechnet Gebühren je Zahlung.
 
 ## Sicherung
 Täglich läuft ein Nextcloud-Hintergrundjob (`DailyBackupJob`), der alle Vereinstabellen als komprimierte JSON-Datei im

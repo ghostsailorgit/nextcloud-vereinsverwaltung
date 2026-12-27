@@ -98,6 +98,7 @@ import file (Yes/No, positions) stay English in quotes, because the import only 
 | advance notice | voorafgaande kennisgeving | notification préalable |
 | creditor ID | schuldeiser-ID | ID créancier |
 | payment reference | mededeling | communication |
+| payment link / withdraw | betaallink / intrekken | lien de paiement / retirer |
 | audit log | logboek | journal des modifications |
 | backup / restore | back-up / terugzetten | sauvegarde / restaurer |
 | team folder | teammap | dossier d’équipe |

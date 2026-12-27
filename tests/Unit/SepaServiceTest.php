@@ -100,6 +100,23 @@ class SepaServiceTest extends TestCase {
         $this->service = new SepaService($this->fees, $this->members, $clubs, $this->clubService, $this->clock, l10n: SourceL10n::fromAppLanguage('de'), feeRates: $this->feeRates, groups: $groups);
     }
 
+    /** Whoever could pay by link must not be debited as well. */
+    public function testAFeeWithAnActivePaymentLinkIsNotCollected(): void {
+        $links = $this->createMock(\OCA\Verein\Db\PaymentLinkMapper::class);
+        $links->method('activeFeeIds')->with(self::CLUB)->willReturn([1 => true]);
+        $service = new SepaService($this->fees, $this->members, $this->clubs, $this->clubService, $this->clock,
+            l10n: SourceL10n::fromAppLanguage('de'), feeRates: $this->feeRates, paymentLinks: $links);
+        $this->person(1, 'Erika', 'Mustermann', 'DE89370400440532013000');
+        $this->mandate(1, '2026-01-01');
+        $this->fee(1, 1, 24.0);
+        $this->fee(2, 1, 10.0);
+
+        $preview = $service->previewSepaExport(self::CLUB);
+
+        $this->assertSame([[2]], array_column($preview['transactions'], 'feeIds'));
+        $this->assertSame('hat einen aktiven Zahlungslink', $preview['skipped'][0]['reason']);
+    }
+
     private function fee(int $id, int $memberId, float $amount, ?string $description = null, string $dueDate = '2026-03-01 00:00:00'): void {
         $fee = new Fee();
         $fee->setId($id);

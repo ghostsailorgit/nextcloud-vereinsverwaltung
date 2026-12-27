@@ -35,7 +35,8 @@ class ClubMailer {
     }
 
     /**
-     * @param string[] $paragraphs plain text, one entry per paragraph (empty ones are left out)
+     * @param array<string|array{text: string, url: string}> $paragraphs plain text, one entry per paragraph (empty ones
+     *   are left out); text with a url becomes a button
      * @param array{content: string, name: string, type: string}|null $attachment
      * @return bool false if the message could not be sent (the reason is in the Nextcloud log)
      */
@@ -47,6 +48,10 @@ class ClubMailer {
             $template->addHeading($subject);
             foreach ($paragraphs as $paragraph) {
                 if ($paragraph === '') {
+                    continue;
+                }
+                if (is_array($paragraph)) {
+                    $template->addBodyButton($paragraph['text'], $paragraph['url']);
                     continue;
                 }
                 // escaped here; the line breaks (bank details, closing) are kept in the HTML part too
