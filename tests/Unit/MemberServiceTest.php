@@ -303,6 +303,16 @@ class MemberServiceTest extends TestCase {
         $this->assertSame('2019-03-04', $member->getJoinDate());
     }
 
+    public function testAttachIsLoggedInTheClubThePersonIsAddedTo(): void {
+        $this->members->method('find')->willReturn($this->person(8));
+        $this->memberships->method('findByMemberAndClub')->willThrowException(new DoesNotExistException('x'));
+        $this->memberships->method('insert')->willReturnArgument(0);
+        $log = $this->createMock(\OCA\Verein\Service\AuditLogService::class);
+        $log->expects($this->once())->method('record')->with(2, 'member', 8, 'create');
+
+        (new MemberService($this->members, $this->memberships, $this->fees, $this->clubs, $this->userManager, $this->feeRates, $log))->attachExisting(2, 8, []);
+    }
+
     public function testLookupNeverOffersThePersonsOfTheOwnClubsAsCandidatesSource(): void {
         $this->members->expects($this->once())
             ->method('searchInOtherClubs')
@@ -474,6 +484,40 @@ class MemberServiceTest extends TestCase {
 
         $member = $this->service->update(1, 8, ['name' => 'Muster', 'feeRateId' => '']);
         $this->assertNull($member->getMembership()->getFeeRateId(), 'empty = cleared');
+    }
+
+    // --- several writes, one transaction
+
+    /** @dataProvider multiStepWrites */
+    public function testAFailureHalfwayRollsEverythingBack(callable $act): void {
+        $db = $this->createMock(\OCP\IDBConnection::class);
+        $db->expects($this->once())->method('beginTransaction');
+        $db->expects($this->once())->method('rollBack');
+        $db->expects($this->never())->method('commit');
+        $left = $this->membership(8, 1);
+        $left->setLeaveDate('2024-01-01');
+        $member = $this->person(8);
+        $member->setMembership($left);
+        $this->members->method('find')->willReturn($member);
+        $this->members->method('findInClub')->willReturn($member);
+        $this->members->method('insert')->willReturn($member);
+        $this->members->method('update')->willReturnArgument(0);
+        $this->memberships->method('findByMember')->willReturn([$left]);
+        $this->memberships->method('insert')->willThrowException(new \RuntimeException('database gone'));
+        $this->memberships->method('delete')->willThrowException(new \RuntimeException('database gone'));
+        $this->fees->method('clearMemberName')->willThrowException(new \RuntimeException('database gone'));
+        $service = new MemberService($this->members, $this->memberships, $this->fees, $this->clubs, $this->userManager, $this->feeRates, db: $db);
+
+        $this->expectExceptionMessage('database gone');
+        $act($service);
+    }
+
+    public static function multiStepWrites(): array {
+        return [
+            'create' => [fn (MemberService $s) => $s->create(1, ['name' => 'Neu'])],
+            'remove' => [fn (MemberService $s) => $s->remove(1, 8)],
+            'anonymize' => [fn (MemberService $s) => $s->anonymize(8)],
+        ];
     }
 
     // --- anonymize()

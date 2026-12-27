@@ -40,7 +40,8 @@ class ClubGroupService {
         private ClubMapper $clubs,
         private ?AuditLogService $auditLog = null,
         ?IL10N $l10n = null,
-        private ?FeeRateMapper $feeRates = null
+        private ?FeeRateMapper $feeRates = null,
+        private ?Clock $clock = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -227,12 +228,13 @@ class ClubGroupService {
         return $leftOn !== null && $leftOn !== '' ? substr($leftOn, 0, 10) : null;
     }
 
-    /** @return ClubGroupMember[] open periods of people who are still members */
+    /** @return ClubGroupMember[] current periods of people who are still members */
     private function currentPeriods(int $clubId): array {
         $members = $this->membersById($clubId);
+        $today = Clock::todayOf($this->clock);
         return array_values(array_filter(
             $this->periods->findByClub($clubId),
-            fn (ClubGroupMember $p) => $p->getLeftOn() === null && isset($members[$p->getMemberId()]) && !$members[$p->getMemberId()]->isFormer()
+            fn (ClubGroupMember $p) => $p->isCurrent($today) && isset($members[$p->getMemberId()]) && !$members[$p->getMemberId()]->isFormer($today)
         ));
     }
 

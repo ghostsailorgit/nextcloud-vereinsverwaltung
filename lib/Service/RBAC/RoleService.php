@@ -582,8 +582,22 @@ class RoleService {
         $this->auditLog?->record($clubId, 'user_role', 0, 'delete', ['userId' => $userId]);
         $this->userRoleMapper->deleteByUserAndClub($userId, $clubId);
     }
-    
-    
-    
-    
+
+    /** The account was deleted: a new one with the same name must not get its roles or its member's data. */
+    public function forgetUser(string $userId): void {
+        $clubIds = array_unique(array_map(fn (UserRole $r) => (int)$r->getClubId(), $this->userRoleMapper->findByUserId($userId)));
+        foreach ($clubIds as $clubId) {
+            $this->removeUserRoles($userId, $clubId);
+        }
+        $person = $this->memberMapper->findByUserId($userId);
+        if ($person === null) {
+            return;
+        }
+        $person->setUserId(null);
+        $person->setUpdatedAt(date('Y-m-d H:i:s'));
+        $this->memberMapper->update($person);
+        foreach ($this->membershipMapper->findByMember($person->getId()) as $membership) {
+            $this->auditLog?->record($membership->getClubId(), 'member', $person->getId(), 'update', ['userId' => ['old' => $userId, 'new' => null]]);
+        }
+    }
 }

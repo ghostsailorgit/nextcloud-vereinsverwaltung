@@ -49,7 +49,8 @@ class ClubService {
         private ?\OCA\Verein\Db\SepaRunMapper $sepaRuns = null,
         private ?\OCA\Verein\Db\MemberPhotoMapper $photos = null,
         private ?MollieKeyService $mollieKeys = null,
-        private ?\OCA\Verein\Db\PaymentLinkMapper $paymentLinks = null
+        private ?\OCA\Verein\Db\PaymentLinkMapper $paymentLinks = null,
+        private ?\OCP\IDBConnection $db = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
     }
@@ -135,6 +136,17 @@ class ClubService {
      * @throws ValidationException
      */
     public function delete(int $id): void {
+        $this->db?->beginTransaction();
+        try {
+            $this->doDelete($id);
+            $this->db?->commit();
+        } catch (\Throwable $e) {
+            $this->db?->rollBack();
+            throw $e;
+        }
+    }
+
+    private function doDelete(int $id): void {
         $club = $this->clubMapper->find($id);
         if ($this->membershipMapper->countByClub($id) > 0) {
             throw new ValidationException($this->l->t('The club still has members and cannot be deleted'));

@@ -201,6 +201,16 @@ if ($mode === 'run') {
     $role = $roles->createRole('CI Kasse', 'custom', null, ['verein.finance.read', 'verein.finance.write']);
     $roles->assignRole('ci-user', $role->getId(), $clubId);
 
+    // a deleted account must not leave rights or a linked person to the next one with the same name
+    $users = svc(\OCP\IUserManager::class);
+    $account = $users->createUser('ci-gone', 'ci-Gone-Passwort-4711');
+    $linked = $members->create($clubId, ['name' => 'CI Konto', 'userId' => 'ci-gone']);
+    $roles->assignRole('ci-gone', $role->getId(), $clubId);
+    check($roles->userHasPermission('ci-gone', 'verein.finance.read', $clubId), 'account with a role');
+    $account->delete();
+    check($roles->getUserRoles('ci-gone') === [] && $members->find($clubId, $linked->getId())->getUserId() === null, 'deleting the account removes its roles and the link');
+    $members->remove($clubId, $linked->getId());
+
     $backup = svc(BackupService::class)->createBackup();
     check(str_starts_with($backup['name'], 'verein-backup-') || $backup['size'] > 0, 'backup written to app data: ' . $backup['name']);
 

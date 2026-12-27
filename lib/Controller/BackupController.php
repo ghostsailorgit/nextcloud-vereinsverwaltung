@@ -137,11 +137,15 @@ class BackupController extends Controller {
     /** @throws ValidationException */
     private function uploaded(): array {
         $file = $this->request->getUploadedFile('backup');
+        $tooLarge = $this->l->t('The file is too large to upload. An administrator can restore it on the server with “occ verein:backup:restore” and the path of the file.');
+        if (is_array($file) && in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            throw new ValidationException($tooLarge);
+        }
         if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)) {
             throw new ValidationException($this->l->t('No backup file was uploaded'));
         }
         if ((int)($file['size'] ?? 0) > BackupService::MAX_UPLOAD_BYTES || filesize($file['tmp_name']) > BackupService::MAX_UPLOAD_BYTES) {
-            throw new ValidationException($this->l->t('The file is too large for a backup of this app'));
+            throw new ValidationException($tooLarge);
         }
         $content = file_get_contents($file['tmp_name']);
         try {

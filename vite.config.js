@@ -5,17 +5,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
-import { visualizer } from 'rollup-plugin-visualizer'
 import terser from '@rollup/plugin-terser'
 
 export default defineConfig({
   plugins: [
-    vue(),
-    visualizer({
-      filename: 'bundle-stats.html',
-      open: false,
-      gzipSize: true
-    })
+    vue()
   ],
   define: {
     'process.env.NODE_ENV': '"production"'

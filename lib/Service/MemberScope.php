@@ -104,8 +104,7 @@ class MemberScope {
             if (!isset($wanted[$period->getGroupId()])) {
                 continue;
             }
-            $left = $period->getLeftOn();
-            if ($left === null || $left === '' || $left >= $today) {
+            if ($period->isCurrent($today)) {
                 $ids[$period->getMemberId()] = $period->getMemberId();
             }
         }

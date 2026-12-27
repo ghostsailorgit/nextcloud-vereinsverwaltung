@@ -67,7 +67,7 @@ class StatisticsService {
      * birthDate set, soonest first.
      */
     private function getUpcomingBirthdays(array $members, int $limit = 5): array {
-        $today = new \DateTime('today');
+        $today = new \DateTime(Clock::todayOf($this->clock));
         $upcoming = [];
 
         foreach ($members as $member) {
@@ -98,7 +98,7 @@ class StatisticsService {
      * with a joinDate set, soonest first.
      */
     private function getUpcomingAnniversaries(array $members, int $limit = 5): array {
-        $today = new \DateTime('today');
+        $today = new \DateTime(Clock::todayOf($this->clock));
         $upcoming = [];
 
         foreach ($members as $member) {
@@ -209,11 +209,13 @@ class StatisticsService {
         $pendingAmount = 0.0;
         $overdueAmount = 0.0;
         $dueAmount = 0.0;
+        $collectingAmount = 0.0;
 
         $paidCount = 0;
         $pendingCount = 0;
         $overdueCount = 0;
         $dueCount = 0;
+        $collectingCount = 0;
         $totalCount = 0;
 
         // "today" in the user's time zone (rule 20); due dates are plain YYYY-MM-DD strings
@@ -249,6 +251,11 @@ class StatisticsService {
                     $overdueAmount += $amount;
                     $overdueCount++;
                     break;
+                // in a SEPA file, not confirmed yet
+                case 'collecting':
+                    $collectingAmount += $amount;
+                    $collectingCount++;
+                    break;
             }
         }
 
@@ -258,12 +265,14 @@ class StatisticsService {
             'pendingAmount' => $pendingAmount,
             'overdueAmount' => $overdueAmount,
             'dueAmount' => $dueAmount,
+            'collectingAmount' => $collectingAmount,
             'counts' => [
                 'total' => $totalCount,
                 'paid' => $paidCount,
                 'pending' => $pendingCount,
                 'overdue' => $overdueCount,
-                'due' => $dueCount
+                'due' => $dueCount,
+                'collecting' => $collectingCount
             ]
         ];
     }

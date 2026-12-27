@@ -53,6 +53,38 @@ class ClockTest extends TestCase {
         $service->flagOverdue(4);
     }
 
+    public function testAPaymentIsDatedWithTheLocalDay(): void {
+        $fee = new \OCA\Verein\Db\Fee();
+        $fee->setStatus('open');
+        $fees = $this->createMock(FeeMapper::class);
+        $fees->method('findInClub')->willReturn($fee);
+        $fees->method('update')->willReturnArgument(0);
+        $fees->expects($this->once())->method('markPaidInClub')->with(4, [2], '2030-04-01 01:30:00')->willReturn(1);
+        $service = new FeeService($fees, $this->createMock(MembershipMapper::class), null, $this->clock('Europe/Berlin'));
+
+        $service->markPaid(4, [2]);
+        $service->update(4, 1, 0, 5.0, 'paid', '2030-03-01');
+
+        $this->assertSame('2030-04-01 01:30:00', $fee->getPaidDate());
+    }
+
+    public function testAgeAndMembershipYearsCountOnTheLocalDay(): void {
+        $load = fn (string $zone): \OCA\Verein\Db\Member => (new \ReflectionMethod(MemberMapper::class, 'mapRowToEntity'))->invoke(
+            new MemberMapper($this->createMock(IDBConnection::class), $this->createMock(MembershipMapper::class), $this->clock($zone)),
+            ['id' => 1, 'name' => 'Mustermann', 'birth_date' => '1990-04-01']
+        );
+        $membership = new \OCA\Verein\Db\Membership();
+        $membership->setJoinDate('2020-04-01');
+        $berlin = $load('Europe/Berlin');
+        $berlin->setMembership($membership);
+        $newYork = $load('America/New_York');
+        $newYork->setMembership($membership);
+
+        $this->assertSame([40, 10], [$berlin->getAge(), $berlin->getMembershipYears()], 'the birthday has begun');
+        $this->assertSame([39, 9], [$newYork->getAge(), $newYork->getMembershipYears()]);
+        $this->assertSame($berlin->revision(), $newYork->revision(), 'a new day is no change of the member');
+    }
+
     public function testDunningLettersAreDatedWithTheLocalDay(): void {
         $club = new \OCA\Verein\Db\Club();
         $club->setName('Musterverein');

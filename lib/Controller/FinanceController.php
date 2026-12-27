@@ -52,7 +52,8 @@ class FinanceController extends Controller {
             $fees = $this->feeService->findAll($this->clubId());
             return new JSONResponse([
                 'status' => 'ok',
-                'fees' => $fees
+                // the edit form sends the revision back (FeeService::update())
+                'fees' => array_map(static fn ($fee) => $fee->jsonSerialize() + ['revision' => $fee->revision()], $fees)
             ]);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
@@ -131,7 +132,7 @@ class FinanceController extends Controller {
                 ], 400);
             }
 
-            $fee = $this->feeService->update($this->clubId(), (int)$id, $memberId, $amount, $status, $dueDate, $description);
+            $fee = $this->feeService->update($this->clubId(), (int)$id, $memberId, $amount, $status, $dueDate, $description, $this->request->getParam('revision'));
             return new JSONResponse([
                 'status' => 'ok',
                 'data' => $fee

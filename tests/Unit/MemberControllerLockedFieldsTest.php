@@ -43,6 +43,7 @@ class MemberControllerLockedFieldsTest extends TestCase {
 
     protected function setUp(): void {
         $this->memberService = $this->createMock(MemberService::class);
+        $this->memberService->method('atomically')->willReturnCallback(fn (callable $work) => $work());
         $this->roleService = $this->createMock(RoleService::class);
         $this->roleService->method('userHasPermission')->willReturnCallback(
             fn (string $uid, string $permission, int $clubId) => in_array($permission, $this->rights[$clubId] ?? [], true)

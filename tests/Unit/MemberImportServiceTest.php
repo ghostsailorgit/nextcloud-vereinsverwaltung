@@ -29,6 +29,7 @@ class MemberImportServiceTest extends TestCase {
 
     protected function setUp(): void {
         $this->members = $this->createMock(MemberService::class);
+        $this->members->method('atomically')->willReturnCallback(fn (callable $work) => $work());
         $mapper = $this->createMock(MemberMapper::class);
         $mapper->method('findByClub')->willReturnCallback(fn () => $this->existing);
         $rates = $this->createMock(FeeRateMapper::class);

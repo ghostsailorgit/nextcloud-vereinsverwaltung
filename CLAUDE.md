@@ -26,6 +26,7 @@ must know to change code safely.
 ```
 composer update                       # dev deps: phpunit + Nextcloud OCP stubs (composer.lock is not committed)
 vendor/bin/phpunit                    # must stay green; CI runs the same (.github/workflows/tests.yml)
+npm test                              # tests/js: calculations and rules in plain .js modules (Node's own test runner)
 npm ci && npm run build               # bundles js/main.js -> js/dist/ (dist is not committed)
 php scripts/ApiDocs.php               # regenerate docs/API.md after route changes (a test checks it)
 ```

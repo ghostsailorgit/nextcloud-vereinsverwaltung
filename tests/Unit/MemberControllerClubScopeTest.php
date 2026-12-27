@@ -39,6 +39,7 @@ class MemberControllerClubScopeTest extends TestCase {
 
     protected function setUp(): void {
         $this->memberService = $this->createMock(MemberService::class);
+        $this->memberService->method('atomically')->willReturnCallback(fn (callable $work) => $work());
         $this->selfService = $this->createMock(SelfServiceService::class);
         $this->request = $this->createMock(IRequest::class);
         $this->request->method('getParam')->willReturnCallback(

@@ -38,6 +38,7 @@ class MemberControllerRoleGuardTest extends TestCase {
 
     protected function setUp(): void {
         $this->memberService = $this->createMock(MemberService::class);
+        $this->memberService->method('atomically')->willReturnCallback(fn (callable $work) => $work());
         $this->roleService = $this->createMock(RoleService::class);
         $this->request = $this->createMock(IRequest::class);
         $this->request->method('getParam')->willReturnCallback(

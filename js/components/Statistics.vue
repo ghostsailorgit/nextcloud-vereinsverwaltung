@@ -10,14 +10,7 @@
       <p class="section-subtitle">{{ t('verein', 'Overview and statistics of the club') }}</p>
     </header>
 
-    <!-- Alert für Fehler -->
-    <Alert
-      ref="alertRef"
-      type="error"
-      :title="t('verein', 'Error while loading')"
-      :message="errorMessage"
-      :errors="errorList"
-    />
+    <NcNoteCard v-if="errorMessage" type="error" :heading="t('verein', 'Error loading the statistics')" :text="errorMessage" />
 
     <!-- Loading State -->
     <div v-if="loading" class="loading-state">
@@ -75,6 +68,16 @@
         </div>
         <p class="stat-value">{{ formatCurrency(statistics.totalOverdue) }}</p>
         <p class="stat-label">{{ n('verein', '%n entry', '%n entries', statistics.overdueCount) }}</p>
+      </div>
+
+      <!-- Widget: in a SEPA file, not confirmed yet -->
+      <div v-if="canSeeFinance && statistics.collectingCount > 0" class="stat-widget is-warning" role="button" tabindex="0" @click="emit('navigate','finance')" @keydown.enter="emit('navigate','finance')">
+        <div class="stat-header">
+          <h3 class="stat-title">{{ t('verein', 'In collection') }}</h3>
+          <span class="stat-icon warning-icon">🏦</span>
+        </div>
+        <p class="stat-value">{{ formatCurrency(statistics.totalCollecting) }}</p>
+        <p class="stat-label">{{ n('verein', '%n entry', '%n entries', statistics.collectingCount) }}</p>
       </div>
     </div>
 
@@ -156,7 +159,7 @@ import {
   Colors,
 } from 'chart.js'
 import api from '../api'
-import Alert from './Alert.vue'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AssociationReport from './AssociationReport.vue'
 import { t, n } from '@nextcloud/l10n'
 import { formatMoney, formatDate } from '../format'
@@ -188,10 +191,12 @@ interface Statistics {
   totalPaid: number
   totalOverdue: number
   totalDue: number
+  totalCollecting: number
   openCount: number
   paidCount: number
   overdueCount: number
   dueCount: number
+  collectingCount: number
 }
 
 interface UpcomingBirthday {
@@ -213,8 +218,6 @@ const canSeeFinance = can('verein.finance.read')
 
 const loading = ref(true)
 const errorMessage = ref('')
-const errorList = ref<string[]>([])
-const alertRef = ref<InstanceType<typeof Alert> | null>(null)
 
 const statistics = reactive<Statistics>({
   memberCount: 0,
@@ -222,10 +225,12 @@ const statistics = reactive<Statistics>({
   totalPaid: 0,
   totalOverdue: 0,
   totalDue: 0,
+  totalCollecting: 0,
   openCount: 0,
   paidCount: 0,
   overdueCount: 0,
   dueCount: 0,
+  collectingCount: 0,
 })
 
 const upcomingBirthdays = ref<UpcomingBirthday[]>([])
@@ -233,13 +238,13 @@ const upcomingAnniversaries = ref<UpcomingAnniversary[]>([])
 
 // Chart Daten und Optionen
 const feeStatusChartData = ref({
-  labels: [t('verein', 'Unpaid'), t('verein', 'Paid'), t('verein', 'Overdue')],
+  labels: [t('verein', 'Unpaid'), t('verein', 'Paid'), t('verein', 'Overdue'), t('verein', 'In collection')],
   datasets: [
     {
       label: t('verein', 'Amount (€)'),
-      data: [0, 0, 0],
-      backgroundColor: ['#ffd54f', '#4caf50', '#f44336'],
-      borderColor: ['#fbc02d', '#388e3c', '#d32f2f'],
+      data: [0, 0, 0, 0],
+      backgroundColor: ['#ffd54f', '#4caf50', '#f44336', '#42a5f5'],
+      borderColor: ['#fbc02d', '#388e3c', '#d32f2f', '#1976d2'],
       borderWidth: 1,
     },
   ],
@@ -324,7 +329,6 @@ const loadStatistics = async () => {
   try {
     loading.value = true
     errorMessage.value = ''
-    errorList.value = []
 
     // Lade Mitglieder-Statistiken
     const memberStatsResponse = await api.getMemberStatistics()
@@ -349,24 +353,26 @@ const loadStatistics = async () => {
       statistics.totalPaid = feeData.paidAmount || 0
       statistics.totalOverdue = feeData.overdueAmount || 0
       statistics.totalDue = feeData.dueAmount || 0
+      statistics.totalCollecting = feeData.collectingAmount || 0
       statistics.openCount = feeData.counts?.pending || 0
       statistics.paidCount = feeData.counts?.paid || 0
       statistics.overdueCount = feeData.counts?.overdue || 0
       statistics.dueCount = feeData.counts?.due || 0
+      statistics.collectingCount = feeData.counts?.collecting || 0
 
       // Aktualisiere Chart-Daten
       feeStatusChartData.value.datasets[0].data = [
         statistics.totalOpen,
         statistics.totalPaid,
         statistics.totalOverdue,
+        statistics.totalCollecting,
       ]
     }
 
     loading.value = false
   } catch (error) {
     loading.value = false
-    errorMessage.value = t('verein', 'Error loading the statistics')
-    errorList.value = [extractErrorMessage(error, t('verein', 'Unknown error'))]
+    errorMessage.value = extractErrorMessage(error, t('verein', 'Unknown error'))
     console.error('Statistics Error:', error)
   }
 }

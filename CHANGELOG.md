@@ -4,6 +4,32 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.30.0-beta.2] - 2026-12-24
+
+### 🐛 Behoben
+- **Altes Beitragsformular überschreibt keine Zahlung mehr:** Wurde ein Beitrag bezahlt oder per SEPA exportiert, während jemand sein Formular offen hatte, setzte das Speichern ihn wieder auf „unbezahlt“, und er konnte ein zweites Mal eingezogen werden. Jetzt erscheint ein Hinweis, und die Liste zeigt den aktuellen Stand.
+- **Stornierte Beiträge zählen nicht mehr als ausstehend:** „Gesamt ausstehend“ im Reiter „Finanzen“ enthielt auch stornierte Beiträge.
+- **Mitglieder anlegen, entfernen und anonymisieren ganz oder gar nicht:** Ein Fehler mittendrin (z. B. eine nicht mehr vorhandene zahlende Person) konnte Personen ohne Mitgliedschaft oder halb entfernte Daten zurücklassen. Jetzt wird dann alles zurückgenommen.
+- **Verein löschen ganz oder gar nicht:** Ein Datenbankfehler mittendrin konnte einen Verein ohne Beiträge und Einstellungen zurücklassen.
+- **Übernommene Personen stehen im Protokoll:** Wurde eine Person aus einem anderen Verein hinzugefügt, fehlte der Eintrag, wer das getan hat.
+- **„Bezahlt am“ auch bei Zahlungen von Hand:** Wird ein Beitrag im Formular auf „bezahlt“ gestellt, steht jetzt das Datum dabei; wird er wieder geöffnet, verschwindet es.
+- **Große Sicherungen hochladen:** Eine Sicherung mit einigen hundert Mitgliederfotos war größer als die erlaubten 20 MB und ließ sich nicht wieder hochladen. Jetzt sind 100 MB möglich; bei noch größeren Dateien nennt die Meldung den `occ`-Befehl.
+- **Beiträge im Einzug fehlen nicht mehr in der Statistik:** Nach einem SEPA-Export standen sie weder unter offen noch bezahlt oder überfällig. Jetzt gibt es dafür eine eigene Kachel und einen eigenen Balken.
+- **Keine doppelten Mahnungen bei gleichzeitigen Mahnläufen:** Starteten zwei Personen den Mahnlauf im selben Moment, bekam jedes Mitglied zwei Schreiben.
+- **Gruppen zählen überall gleich:** Wer eine Gruppe zu einem späteren Tag verlässt, fehlte sofort in der Gruppenliste, war für die Abteilungsleitung aber noch sichtbar. Jetzt zählt der letzte Tag überall mit.
+- **Geburtstage und Jubiläen im Dashboard kurz nach Mitternacht:** Die Liste begann in den ersten ein bis zwei Stunden des Tages noch mit dem Vortag.
+- **„Bezahlt am“ zeigt den richtigen Tag:** Zahlungen kurz nach Mitternacht standen mit dem Vortag in der Liste (gespeichert wurde die UTC-Zeit).
+- **Alter und Mitgliedsjahre kurz nach Mitternacht:** Am Geburtstag stand in den ersten ein bis zwei Stunden noch das alte Alter in der Mitgliederliste.
+
+### 🔒 Sicherheit
+- **Gelöschte Konten hinterlassen keine Rechte:** Wird ein Nextcloud-Konto gelöscht, entfernt die App seine Rollen und die Verknüpfung mit dem Mitglied. Bisher bekam ein neues Konto mit demselben Benutzernamen die Rechte und „Meine Daten“ der früheren Person. Das Mitglied selbst bleibt erhalten.
+
+### 🔄 Geändert
+- Fehlermeldungen beim Speichern eines Mitglieds und im Dashboard erscheinen als Nextcloud-Hinweis und bleiben stehen, statt nach 5 Sekunden zu verschwinden; beim Mitglied stehen sie jetzt direkt über „Speichern“.
+- Die Vorschau vor dem Zurückspielen einer Sicherung zählt die vorhandenen Daten, statt sie (samt Fotos) komplett zu laden.
+
+---
+
 ## [1.30.0-beta.1] - 2026-12-24
 
 ### ✨ Neu

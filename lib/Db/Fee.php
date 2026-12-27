@@ -65,6 +65,13 @@ class Fee extends Entity implements JsonSerializable {
         $this->addType('groupId', 'integer');
     }
 
+    /** A fingerprint of everything stored, as Member::revision(): a form that sends an outdated one is refused. */
+    public function revision(): string {
+        $stored = array_filter(get_object_vars($this), fn (string $key) => $key[0] !== '_', ARRAY_FILTER_USE_KEY);
+        ksort($stored);
+        return sha1(json_encode($stored));
+    }
+
     public function jsonSerialize(): array {
         return [
             'id' => $this->id,

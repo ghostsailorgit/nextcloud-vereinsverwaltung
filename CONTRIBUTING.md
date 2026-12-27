@@ -15,6 +15,7 @@ Voraussetzungen: PHP 8.2+, Composer, Node.js 24 (LTS; 26 wird in der CI mitgebau
 ```bash
 composer install                       # PHPUnit und die Nextcloud-OCP-Stubs (Dev-Abhängigkeiten)
 vendor/bin/phpunit                     # Unit-Tests, müssen grün bleiben
+npm test                               # Tests für reines JavaScript (tests/js/), ohne weitere Pakete
 npm ci && npm run build                # baut js/dist/
 php scripts/ApiDocs.php                # nach Routenänderungen: docs/API.md neu erzeugen
 ```

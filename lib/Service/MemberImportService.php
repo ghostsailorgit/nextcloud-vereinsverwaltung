@@ -227,8 +227,11 @@ class MemberImportService {
                 continue;
             }
             try {
-                $member = $this->members->create($clubId, $row['data']);
-                $this->customFields?->saveValues($clubId, $member->getId(), $row['data']['custom'] ?? []);
+                $member = $this->members->atomically(function () use ($clubId, $row) {
+                    $member = $this->members->create($clubId, $row['data']);
+                    $this->customFields?->saveValues($clubId, $member->getId(), $row['data']['custom'] ?? []);
+                    return $member;
+                });
                 $created[] = ['line' => $row['line'], 'name' => $row['name'], 'memberId' => $member->getId()];
             } catch (ValidationException $e) {
                 $failed[] = ['line' => $row['line'], 'name' => $row['name'], 'reason' => $e->getMessage()];

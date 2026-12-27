@@ -65,6 +65,22 @@ class StatisticsServiceTest extends TestCase {
         $this->assertSame(1, $stats['newThisMonth'], 'joined this month - not: entered into the app this month');
     }
 
+    public function testUpcomingDaysStartAtTheLocalToday(): void {
+        $member = $this->member(1, '2004-09-15');
+        $member->setBirthDate('1990-09-15');
+        $mapper = $this->createMock(MemberMapper::class);
+        $mapper->method('findByClub')->willReturn([$member]);
+        $time = $this->createMock(ITimeFactory::class);
+        $time->method('getTime')->willReturn(self::NOW - 12 * 3600 + 60); // 00:01 in Berlin, still the 14th in UTC
+        $tz = $this->createMock(IDateTimeZone::class);
+        $tz->method('getTimeZone')->willReturn(new \DateTimeZone('Europe/Berlin'));
+
+        $stats = (new StatisticsService($mapper, $this->createMock(FeeMapper::class), new Clock($time, $tz)))->getMemberStatistics(1);
+
+        $this->assertSame(['2026-09-15', 36], [$stats['upcomingBirthdays'][0]['nextDate'], $stats['upcomingBirthdays'][0]['turningAge']]);
+        $this->assertSame(['2026-09-15', 22], [$stats['upcomingAnniversaries'][0]['nextDate'], $stats['upcomingAnniversaries'][0]['years']]);
+    }
+
     private function fee(string $status, string $amount, string $due): Fee {
         $f = new Fee();
         $f->setStatus($status);
@@ -99,6 +115,9 @@ class StatisticsServiceTest extends TestCase {
         $this->assertSame(2, $stats['counts']['due']);
         $this->assertSame(30.0, $stats['overdueAmount']);
         $this->assertSame(30.0, $stats['paidAmount']);
+        $this->assertSame(30.0, $stats['collectingAmount']);
+        $this->assertSame(1, $stats['counts']['collecting']);
+        $this->assertSame($stats['totalAmount'], $stats['pendingAmount'] + $stats['collectingAmount'] + $stats['overdueAmount'] + $stats['paidAmount'], 'no money missing');
         $this->assertSame(190.0, $stats['totalAmount']);
         $this->assertSame(7, $stats['counts']['total']);
     }

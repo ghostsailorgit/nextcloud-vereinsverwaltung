@@ -6,6 +6,7 @@
  */
 namespace OCA\Verein\Db;
 
+use OCA\Verein\Service\Clock;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -17,8 +18,16 @@ use OCP\IDBConnection;
  * returned Member (see Member::setMembership()).
  */
 class MemberMapper extends QBMapper {
-    public function __construct(IDBConnection $db, private MembershipMapper $membershipMapper) {
+    private ?string $today = null;
+
+    public function __construct(IDBConnection $db, private MembershipMapper $membershipMapper, private ?Clock $clock = null) {
         parent::__construct($db, 'verein_members', Member::class);
+    }
+
+    protected function mapRowToEntity(array $row): Member {
+        $member = parent::mapRowToEntity($row);
+        $member->setToday($this->today ??= Clock::todayOf($this->clock));
+        return $member;
     }
 
     /**
