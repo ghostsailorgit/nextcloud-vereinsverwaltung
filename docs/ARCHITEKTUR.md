@@ -57,7 +57,7 @@ Gesperrte Felder behalten ihren gespeicherten Wert, das Formular zeigt sie nur a
 
 Jeder Endpunkt ist mit `#[RequirePermission('verein.…')]` geschützt; ein Test stellt sicher, dass keiner
 vergessen wird. Rechte: `verein.member.view/manage`, `verein.finance.read/write/delete/export`,
-`verein.member.bank` (Bankdaten und Mandat für Abteilungsleitungen), `verein.sepa.export`, `verein.role.manage`, `verein.club.manage`, `verein.audit.view`, `verein.backup.restore` (Sicherungen; wirkt nur bei genau einem Verein und zusammen mit `verein.role.manage`, sonst nur Nextcloud-Administratoren, siehe `BackupAccess`).
+`verein.member.bank` (Bankdaten und Mandat: Lesen und, für Abteilungsleitungen, Ändern; wer den ganzen Verein verwaltet, hat beides ohnehin, `MemberScope::bankMemberIds()`; wer Mitglieder nur ansehen darf, bekommt IBAN/BIC/Mandat weder in Liste, Detail, CSV noch Datenexport, #101), `verein.sepa.export`, `verein.role.manage`, `verein.club.manage`, `verein.audit.view`, `verein.backup.restore` (Sicherungen; wirkt nur bei genau einem Verein und zusammen mit `verein.role.manage`, sonst nur Nextcloud-Administratoren, siehe `BackupAccess`).
 
 ## Gleichzeitige Änderungen an Mitgliedern
 Jedes Mitglied hat eine Revision (`Member::revision()`, ein Fingerabdruck aller gespeicherten Felder der Person und der

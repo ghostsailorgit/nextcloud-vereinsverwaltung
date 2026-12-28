@@ -74,6 +74,49 @@ class MemberScope {
         return array_values(array_filter($members, fn ($m) => isset($wanted[(int)$m->getId()])));
     }
 
+    /** Member fields that carry bank details or the SEPA mandate (#101). */
+    public const BANK_FIELDS = ['iban', 'bic', 'mandateReference', 'mandateDate', 'mandateFile', 'mandateOnPaper'];
+
+    /**
+     * Members whose bank details and mandate the user may read (#101): the whole club for whoever manages the whole
+     * club's members, otherwise those reached with verein.member.bank. Viewing members alone does not include them.
+     *
+     * @return int[]|null null = every member of the club
+     */
+    public function bankMemberIds(int $clubId): ?array {
+        $key = $clubId . '|bank-read';
+        if (!array_key_exists($key, $this->cache)) {
+            $uid = $this->userSession->getUser()?->getUID() ?? '';
+            $wholeClub = $this->roles->userHasPermission($uid, 'verein.member.manage', $clubId)
+                && $this->groups($clubId, 'verein.member.manage') === null;
+            $this->cache[$key] = $wholeClub ? null : $this->memberIds($clubId, 'verein.member.bank');
+        }
+        return $this->cache[$key];
+    }
+
+    public function mayReadBank(int $clubId, int $memberId): bool {
+        $ids = $this->bankMemberIds($clubId);
+        return $ids === null || in_array($memberId, $ids, true);
+    }
+
+    /**
+     * The member's JSON without bank details and mandate where the user may not read them.
+     *
+     * @param array<string, mixed> $data a Member::jsonSerialize() array
+     * @return array<string, mixed>
+     */
+    public function withoutBank(int $clubId, array $data): array {
+        if ($this->mayReadBank($clubId, (int)($data['id'] ?? 0))) {
+            return $data;
+        }
+        foreach (self::BANK_FIELDS as $field) {
+            if (array_key_exists($field, $data)) {
+                $data[$field] = $field === 'mandateOnPaper' ? false : null;
+            }
+        }
+        return $data;
+    }
+
     /**
      * A member outside the user's groups is "not found", the same answer as for a person of another club.
      *

@@ -806,6 +806,15 @@ class MemberController extends Controller {
             $mayReadFinances = $this->roleService->userHasPermission($uid, 'verein.finance.read', $this->clubId());
             // own fields only as far as the exporting user sees them
             $data = $this->selfService->forMemberId((int)$id, $this->clubId(), $mayReadFinances, $this->customAccess()['visible']);
+            if ($this->scope !== null && !$this->scope->mayReadBank($this->clubId(), (int)$id)) {
+                // the same rule as in the member list (#101)
+                $data['person']['iban'] = null;
+                $data['person']['bic'] = null;
+                foreach ($data['memberships'] as &$membership) {
+                    $membership['mandate'] = ['reference' => null, 'date' => null, 'signedCopyOnFile' => false];
+                }
+                unset($membership);
+            }
             $data['status'] = 'ok';
             $data['exportedAt'] = date('c');
             return new DataDownloadResponse(
@@ -823,7 +832,9 @@ class MemberController extends Controller {
      * account (falls back to the uid if that account no longer exists).
      */
     private function present($member, ?array $custom = null, bool $withLocks = true): array {
+        // viewing members does not include their bank details and mandate (#101)
         $data = $member->jsonSerialize();
+        $data = $this->scope?->withoutBank($this->clubId(), $data) ?? $data;
         // send it back as If-Match to make sure nobody changed the member in between (#68)
         $data['revision'] = $member->revision();
         $data += MemberPhotoController::state($this->photoMeta !== null

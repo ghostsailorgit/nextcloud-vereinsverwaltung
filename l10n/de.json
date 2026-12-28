@@ -1131,7 +1131,7 @@
         "Condition": "Bedingung",
         "Any value": "Beliebiger Wert",
         "Own fields: {example}, with the name of the field. Only fields the sender may see are filled in.": "Eigene Felder: {example}, mit dem Namen des Feldes. Ausgefüllt werden nur Felder, die der Absender sehen darf.",
-        "Bank details and mandate (with members of some groups only)": "Bankdaten und Mandat (bei Mitgliedern nur einiger Gruppen)",
+        "Bank details and mandate (reading; for department heads also editing)": "Bankdaten und Mandat (Lesen; bei Abteilungsleitungen auch Ändern)",
         "Collection not found": "Einzugslauf nicht gefunden",
         "Collections": "Einzugsläufe",
         "Created": "Erstellt",

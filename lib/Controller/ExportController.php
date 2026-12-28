@@ -69,7 +69,12 @@ class ExportController extends Controller {
             $members = $this->scope?->filter($clubId, $members) ?? $members;
 
             // Format and export (works with empty array too)
-            $formatted = $this->csvExporter->formatMembers($members);
+            // viewing members does not include their bank details (#101): empty columns for those the user may not read
+            $forExport = array_map(
+                fn ($m) => $this->scope?->withoutBank($clubId, $m->jsonSerialize()) ?? $m,
+                $members
+            );
+            $formatted = $this->csvExporter->formatMembers($forExport);
             // the club's own fields as further columns, headed by their names (the import reads them back the same way);
             // only those the user sees - without the collaborators to tell, none
             if ($this->customFields !== null && $this->roles !== null && $this->userSession !== null) {

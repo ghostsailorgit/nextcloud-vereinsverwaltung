@@ -6,6 +6,9 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ## [1.29.3] - 2026-12-25
 
+### 🔒 Sicherheit
+- **Bankdaten nur noch mit Recht sichtbar (#101):** Wer Mitglieder nur ansehen darf (`verein.member.view`), sieht IBAN, BIC und Lastschriftmandat weder in der Mitgliederliste und Detailansicht noch im CSV-Export und im Datenexport einer Person; die Felder bleiben leer. Sehen dürfen sie, wer die Mitglieder des ganzen Vereins verwalten darf (`verein.member.manage`) oder das Recht `verein.member.bank` hat (für Abteilungsleitungen nur bei Mitgliedern ihrer Gruppen). **Achtung:** Rollen, die bisher nur „Mitglieder ansehen“ hatten, sehen nach dem Update keine Bankdaten mehr; wer sie braucht, bekommt in der Rolle „Bankdaten und Mandat“ dazu.
+
 ### 🐛 Behoben
 - **Escape schließt die Dialoge „Person unwiderruflich anonymisieren“ und „Ausgewählte ändern“:** Stand der Cursor in einem Eingabefeld, reagierten beide nicht auf die Taste. Eine offene Auswahlliste schließt sich beim ersten Escape, der Dialog beim zweiten.
 
