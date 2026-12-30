@@ -151,6 +151,26 @@ class MemberImportServiceTest extends TestCase {
         $this->assertFalse($data['deceased']);
     }
 
+    /** #92: the mandate reference and the date of signature are in the export and come back through the import. */
+    public function testTheMandateSurvivesExportAndImportInGermanAndEnglish(): void {
+        $member = [
+            'id' => 12, 'firstName' => 'Erika', 'name' => 'Mustermann', 'email' => '', 'role' => 'member',
+            'mandateReference' => 'M1-12', 'mandateDate' => '2024-03-05', 'mandateOnPaper' => true,
+        ];
+        foreach ([new CsvExporter(), new CsvExporter(SourceL10n::fromAppLanguage('de'))] as $exporter) {
+            $export = $exporter->formatMembers([$member]);
+            $csv = implode(';', $export['headers']) . "\n" . implode(';', array_map('strval', $export['data'][0])) . "\n";
+
+            $plan = $this->service->plan(self::CLUB, $csv, true);
+
+            $this->assertSame([], $plan['ignoredColumns'], implode(', ', $export['headers']));
+            $data = $plan['rows'][0]['data'];
+            $this->assertSame('M1-12', $data['mandateReference']);
+            $this->assertSame('2024-03-05', $data['mandateDate']);
+            $this->assertTrue($data['mandateOnPaper']);
+        }
+    }
+
     public function testAPhoneNumberWithPlusSurvivesExportAndImport(): void {
         // the export puts an apostrophe in front of "+49 ..." (spreadsheet formula guard); it must not come back
         $exporter = new CsvExporter();

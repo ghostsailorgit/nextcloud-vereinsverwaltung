@@ -53,7 +53,7 @@ class MemberImportService {
         'amt' => 'office', 'vereinsamt' => 'office', 'office' => 'office',
         'beitragskategorie' => 'feeRate', 'kategorie' => 'feeRate', 'feerate' => 'feeRate', 'feecategory' => 'feeRate', 'category' => 'feeRate',
         'mandatsreferenz' => 'mandateReference', 'mandatereference' => 'mandateReference',
-        'mandatsdatum' => 'mandateDate', 'mandatunterschriebenam' => 'mandateDate', 'mandatedate' => 'mandateDate', 'dateofsignature' => 'mandateDate',
+        'mandatsdatum' => 'mandateDate', 'unterschriftsdatum' => 'mandateDate', 'mandatunterschriebenam' => 'mandateDate', 'mandatedate' => 'mandateDate', 'dateofsignature' => 'mandateDate',
         'grundungsmitglied' => 'foundingMember', 'gruendungsmitglied' => 'foundingMember', 'foundingmember' => 'foundingMember',
         'eintrittsjahrbeitragsfrei' => 'feeExemptJoinYear', 'beitragsfreiimeintrittsjahr' => 'feeExemptJoinYear', 'feeexemptintheyearjoined' => 'feeExemptJoinYear',
         'ehrenmitglied' => 'honoraryMember', 'honorarymember' => 'honoraryMember',
