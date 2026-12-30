@@ -731,6 +731,15 @@ class SepaServiceTest extends TestCase {
         $this->assertSame([10, 11], $stored->getFeeIdList());
         $this->assertSame(3500, $stored->getTotalCents());
         $this->assertSame('kassenwart', $stored->getCreatedBy());
+        // what the collection is made up of is kept with it, without names, for the handover to the bookkeeping app (#91)
+        $bookings = $stored->getBookingList();
+        $this->assertCount(1, $bookings);
+        $this->assertSame(2, $bookings[0]['count']);
+        $this->assertSame(3500, $bookings[0]['cents']);
+        $this->assertSame($result['collectionDate'], $bookings[0]['collectionDate']);
+        $this->assertStringNotContainsString('Anna', (string)$stored->getBookings());
+        $this->assertSame($bookings, $stored->jsonSerialize()['bookings']);
+        $this->assertNull((new \OCA\Verein\Db\SepaRun())->getBookingList(), 'an older collection has none');
     }
 
     public function testExportIsRefusedWhenAFeeChangedMeanwhile(): void {

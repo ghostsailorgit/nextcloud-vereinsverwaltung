@@ -131,6 +131,7 @@ class SepaService {
             ),
             'skippedCount' => count($collected['skipped']),
             'feeIds' => array_merge(...array_column($collected['transactions'], 'feeIds')),
+            'bookings' => $collected['bookings'],
             'msgId' => $msgId,
             'totalCents' => $collected['totalCents'],
             'collectionDate' => min(array_column($collected['transactions'], 'collectionDate')),
@@ -143,7 +144,7 @@ class SepaService {
      * again and the bank would not collect twice. All in one transaction with the club locked; if a fee changed in
      * between, nothing is recorded and the export is refused.
      *
-     * @return array{xml: string, skippedCount: int, feeIds: int[], msgId: string, totalCents: int, collectionDate: string, runId: ?int}
+     * @return array{xml: string, skippedCount: int, feeIds: int[], bookings: array, msgId: string, totalCents: int, collectionDate: string, runId: ?int}
      * @throws ValidationException
      */
     public function export(int $clubId, ?int $accountId, ?string $collectionDate, ?string $byUser, string $format = self::FORMAT_DEFAULT): array {
@@ -164,6 +165,7 @@ class SepaService {
             $run->setMsgId($result['msgId']);
             $run->setCollectionDate($result['collectionDate']);
             $run->setFeeIds(json_encode(array_values($result['feeIds'])));
+            $run->setBookings(json_encode($result['bookings']));
             $run->setFeeCount(count($result['feeIds']));
             $run->setTotalCents($result['totalCents']);
             $run->setCreatedBy($byUser);

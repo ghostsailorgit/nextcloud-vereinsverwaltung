@@ -1256,7 +1256,22 @@ OC.L10N.register(
         "Select {name}": "{name} auswählen",
         "File format": "Dateiformat",
         "pain.008.001.02 is accepted by all banks today. Switch to pain.008.001.08 when your bank asks for it; ask your bank which of the two it takes.": "pain.008.001.02 nehmen heute alle Banken an. Auf pain.008.001.08 umstellen, sobald deine Bank es verlangt; frag am besten bei deiner Bank nach, welches der beiden sie annimmt.",
-        "Unknown file format": "Unbekanntes Dateiformat"
+        "Unknown file format": "Unbekanntes Dateiformat",
+        "Account in Vereinsbuchhaltung": "Konto in der Vereinsbuchhaltung",
+        "Hand over": "Übergeben",
+        "Hand over to Vereinsbuchhaltung": "An die Vereinsbuchhaltung übergeben",
+        "Handed over to Vereinsbuchhaltung": "An die Vereinsbuchhaltung übergeben",
+        "Only {done} of {total} proposals were handed over. {reason}": "Nur {done} von {total} Vorschlägen wurden übergeben. {reason}",
+        "The bank statement will show this collection as one credit. Hand over how it is made up, and the bookkeeper in Vereinsbuchhaltung finds it under “To assign” and splits the credit with one click. Nothing is booked automatically. The proposals are sent with your Nextcloud account, so it needs the bookkeeper role there.": "Auf dem Kontoauszug erscheint dieser Einzug als eine Gutschrift. Übergib, woraus sie besteht: Die Buchhaltung findet es unter „Zuzuordnen“ und teilt die Gutschrift mit einem Klick auf. Gebucht wird nichts automatisch. Die Vorschläge gehen mit deinem Nextcloud-Konto hinaus, das dort die Rolle Buchhalter braucht.",
+        "The chip “Split as proposed” only appears when every part has an account; otherwise the bookkeeper books by hand. Handing over again replaces the open proposals of this collection.": "Der Chip „Aufteilung laut …“ erscheint nur, wenn jeder Teil ein Konto hat; sonst bucht die Buchhaltung von Hand. Eine erneute Übergabe ersetzt die offenen Vorschläge dieses Einzugs.",
+        "The date lies in a closed financial year in Vereinsbuchhaltung.": "Das Datum liegt in einem abgeschlossenen Geschäftsjahr der Vereinsbuchhaltung.",
+        "Vereinsbuchhaltung already has too many open proposals.": "Die Vereinsbuchhaltung hat schon zu viele offene Vorschläge.",
+        "Vereinsbuchhaltung could not be reached.": "Die Vereinsbuchhaltung war nicht erreichbar.",
+        "Vereinsbuchhaltung refused the proposal.": "Die Vereinsbuchhaltung hat den Vorschlag abgelehnt.",
+        "Your account has no role in Vereinsbuchhaltung. Ask the administrator there to give it the bookkeeper role.": "Dein Konto hat keine Rolle in der Vereinsbuchhaltung. Bitte die Administration dort, ihm die Rolle Buchhalter zu geben.",
+        "Your account needs the bookkeeper role in Vereinsbuchhaltung.": "Dein Konto braucht die Rolle Buchhalter in der Vereinsbuchhaltung.",
+        "{fee}, direct debit of {date}": "{fee}, Lastschrift vom {date}",
+        "– choose later –": "– später wählen –"
     },
     "nplurals=2; plural=(n != 1);"
 );

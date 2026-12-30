@@ -24,6 +24,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFeeCount(int $feeCount)
  * @method int getTotalCents()
  * @method void setTotalCents(int $totalCents)
+ * @method ?string getBookings()
+ * @method void setBookings(?string $bookings)
  * @method ?string getCreatedBy()
  * @method void setCreatedBy(?string $createdBy)
  * @method ?string getCreatedAt()
@@ -37,6 +39,7 @@ class SepaRun extends Entity implements JsonSerializable {
     // null defaults: a 0 would be left out of the INSERT (CLAUDE.md rule 7); the columns have DB defaults anyway
     protected ?int $feeCount = null;
     protected ?int $totalCents = null;
+    protected ?string $bookings = null;
     protected ?string $createdBy = null;
     protected ?string $createdAt = null;
 
@@ -52,6 +55,17 @@ class SepaRun extends Entity implements JsonSerializable {
         return is_array($ids) ? array_values(array_map('intval', $ids)) : [];
     }
 
+    /**
+     * What the collection is made up of, no names: list of {collectionDate, kind, category, count, cents}; null for a
+     * collection made before this was recorded.
+     *
+     * @return array<int, array{collectionDate: string, kind: string, category: string, count: int, cents: int}>|null
+     */
+    public function getBookingList(): ?array {
+        $list = json_decode((string)$this->bookings, true);
+        return is_array($list) ? array_values($list) : null;
+    }
+
     public function jsonSerialize(): array {
         return [
             'id' => $this->id,
@@ -60,6 +74,7 @@ class SepaRun extends Entity implements JsonSerializable {
             'collectionDate' => $this->collectionDate,
             'feeCount' => (int)$this->feeCount,
             'total' => ((int)$this->totalCents) / 100,
+            'bookings' => $this->getBookingList(),
             'createdBy' => $this->createdBy,
             'createdAt' => $this->createdAt,
         ];

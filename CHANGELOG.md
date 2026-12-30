@@ -4,6 +4,17 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.30.0] - 2026-12-30
+
+### ✨ Neu
+- **SEPA-Datei auch als pain.008.001.08 (#90):** Im SEPA-Tab lässt sich neben dem bisherigen Format pain.008.001.02 (bleibt Standard) pain.008.001.08 wählen: anderer Namespace und `BICFI` statt `BIC`, sonst gleicher Aufbau, ohne Anschrift (bei Inlands- und SEPA-Lastschriften nicht nötig). Die Datei wird in der CI gegen das offizielle Schema geprüft. Die Deutsche Kreditwirtschaft hat die Abkündigung der Altformate vom November 2026 ausgesetzt; welches Format die eigene Bank annimmt, bitte dort erfragen.
+- **Einzug an die Vereinsbuchhaltung übergeben (#91):** Ist die App Vereinsbuchhaltung (ab 0.60.0) installiert, bietet jeder Einzug in der Liste „Einzüge“ den Knopf „An die Vereinsbuchhaltung übergeben“. Er schickt je Einzugsdatum, Beitragsart und Kategorie einen Buchungsvorschlag (ohne Namen) über deren OCS-Schnittstelle, mit dem eigenen Konto; die Buchhaltung teilt die eine Gutschrift auf dem Kontoauszug damit mit einem Klick auf. Das Konto je Kategorie wählst du beim Übergeben (es wird im Browser gemerkt). Gebucht wird nichts automatisch. Dafür merkt sich jeder neue Einzug, woraus er besteht (neue Spalte `bookings`); ältere Einzüge lassen sich nicht übergeben.
+
+### 🐛 Behoben
+- **CSV-Export enthält Mandatsreferenz und Unterschriftsdatum (#92):** Die Spalten „Mandatsreferenz“ und „Unterschriftsdatum“ fehlten (das Papiermandat war schon dabei). Der Import liest sie wieder ein, auch unter der Überschrift „Unterschriftsdatum“.
+
+---
+
 ## [1.29.3] - 2026-12-25
 
 ### 🔒 Sicherheit

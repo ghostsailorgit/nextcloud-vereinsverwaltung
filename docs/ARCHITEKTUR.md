@@ -249,6 +249,7 @@ Oberfläche schickt 20), jede Zeile über `MemberService::create()` samt Protoko
   man den Lauf als bezahlt oder setzt ihn wieder auf unbezahlt (Recht „SEPA-Export“ und „Finanzen ändern“). Nur Beiträge, die noch
   im Einzug und in keinem neueren Lauf sind, werden geändert. Mahnungen lassen Beiträge im Einzug aus.
 - Ist der Kontoinhaber verstorben, wird nicht eingezogen (das Mandat endet mit dem Tod).
+- **Übergabe an die Vereinsbuchhaltung (#91):** Jeder Einzugslauf (`verein_sepa_runs.bookings`) merkt sich, woraus er besteht (Einzugsdatum, Beitragsart, Kategorie, Anzahl, Betrag; keine Namen). Ist die App Vereinsbuchhaltung (≥ 0.60.0) installiert, bietet die Liste der Einzüge „An die Vereinsbuchhaltung übergeben“: das Frontend (`BookkeepingHandover.vue`) liest deren Fähigkeit `vereinsbuchhaltung.proposals` und schickt je Teil einen Buchungsvorschlag an die OCS-Schnittstelle, mit der Sitzung des angemeldeten Kontos (kein gespeichertes Passwort, kein Aufruf vom Server aus). `externalRef` ist `verein:sepa:<msgId>:<Nr>`, also stabil: eine erneute Übergabe ersetzt die offenen Vorschläge. Das Konto je Beitragsart/Kategorie wählt man im Dialog (im Browser gemerkt). Gebucht wird dort nichts automatisch.
 - `SepaServiceTest` prüft die Datei gegen das offizielle Schema (pain.008.001.02 und .08); die XSDs wird wegen der ISO-Lizenz nicht
   eingecheckt, sondern in der CI geladen (Commit und Prüfsumme fest, siehe `.github/workflows/tests.yml`).
 
