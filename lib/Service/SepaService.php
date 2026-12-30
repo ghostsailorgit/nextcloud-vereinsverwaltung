@@ -20,7 +20,7 @@ use OCA\Verein\L10n\DocumentL10n;
 
 /**
  * Service for generating SEPA-XML files for direct debit
- * Based on SEPA pain.008.001.02 format
+ * Based on SEPA pain.008.001.02 (default) or pain.008.001.08 (#90, FORMATS)
  *
  * Works for one club at a time: the creditor (name, IBAN, BIC, creditor ID)
  * comes from one of the club's bank accounts, the debtors from the club's
@@ -62,6 +62,13 @@ class SepaService {
      */
     private const MAX_DAYS_AHEAD = 14;
 
+    /** File formats: the format => its XML namespace. The older one stays the default until banks drop it (#90). */
+    public const FORMAT_DEFAULT = 'pain.008.001.02';
+    public const FORMATS = [
+        'pain.008.001.02' => 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.02',
+        'pain.008.001.08' => 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.08',
+    ];
+
     private const BOOKING_FEE = 'fee';
     private const BOOKING_GROUP = 'group';
     private const BOOKING_ADMISSION = 'admission';
@@ -74,10 +81,14 @@ class SepaService {
      *
      * @param int|null $accountId Club bank account to collect on (default account if null)
      * @param string|null $collectionDate requested collection date (Y-m-d), see collectFees(); null = the earliest possible
+     * @param string $format one of the keys of FORMATS
      * @return array{xml: string, skippedCount: int, feeIds: int[]} XML, number of fees left out and ids of the fees in the file
      *   (no IBAN / no signed mandate / invalid data) - see previewSepaExport() for who and why
      */
-    public function generateSepaXml(int $clubId, ?int $accountId = null, ?string $collectionDate = null): array {
+    public function generateSepaXml(int $clubId, ?int $accountId = null, ?string $collectionDate = null, string $format = self::FORMAT_DEFAULT): array {
+        if (!isset(self::FORMATS[$format])) {
+            throw new ValidationException($this->l->t('Unknown file format'));
+        }
         $club = $this->clubMapper->find($clubId);
         $account = $this->clubService->resolveAccount($clubId, $accountId);
         if (trim((string)$account->getCreditorId()) === '') {
@@ -115,7 +126,8 @@ class SepaService {
                 $account,
                 $collected['totalCents'],
                 $collected['transactions'],
-                $msgId
+                $msgId,
+                $format
             ),
             'skippedCount' => count($collected['skipped']),
             'feeIds' => array_merge(...array_column($collected['transactions'], 'feeIds')),
@@ -134,14 +146,14 @@ class SepaService {
      * @return array{xml: string, skippedCount: int, feeIds: int[], msgId: string, totalCents: int, collectionDate: string, runId: ?int}
      * @throws ValidationException
      */
-    public function export(int $clubId, ?int $accountId, ?string $collectionDate, ?string $byUser): array {
+    public function export(int $clubId, ?int $accountId, ?string $collectionDate, ?string $byUser, string $format = self::FORMAT_DEFAULT): array {
         if ($this->db === null || $this->runs === null) {
-            return $this->generateSepaXml($clubId, $accountId, $collectionDate) + ['runId' => null];
+            return $this->generateSepaXml($clubId, $accountId, $collectionDate, $format) + ['runId' => null];
         }
         $this->db->beginTransaction();
         try {
             $this->clubMapper->lockForUpdate($clubId);
-            $result = $this->generateSepaXml($clubId, $accountId, $collectionDate);
+            $result = $this->generateSepaXml($clubId, $accountId, $collectionDate, $format);
             $now = date('Y-m-d H:i:s');
             $moved = $this->feeMapper->moveStatusInClub($clubId, $result['feeIds'], ['open', 'overdue'], 'collecting', $now);
             if ($moved !== count(array_unique($result['feeIds']))) {
@@ -574,11 +586,13 @@ class SepaService {
      * BIC element, or the SEPA-conformant "not provided" marker: within the
      * SEPA area the BIC is optional (IBAN-only).
      */
-    private function agentXml(string $bic): string {
+    private function agentXml(string $bic, string $format = self::FORMAT_DEFAULT): string {
         if ($bic === '') {
             return '<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr></FinInstnId>';
         }
-        return '<FinInstnId><BIC>' . htmlspecialchars($bic, ENT_XML1) . '</BIC></FinInstnId>';
+        // pain.008.001.08 calls the element BICFI
+        $tag = $format === 'pain.008.001.02' ? 'BIC' : 'BICFI';
+        return '<FinInstnId><' . $tag . '>' . htmlspecialchars($bic, ENT_XML1) . '</' . $tag . '></FinInstnId>';
     }
 
     /**
@@ -607,7 +621,8 @@ class SepaService {
     }
 
     /**
-     * Build SEPA-XML content (pain.008.001.02 format)
+     * Build SEPA-XML content (pain.008.001.02 or pain.008.001.08, see FORMATS; no postal address is written, none is
+     * needed for domestic and SEPA debits)
      */
     private function buildSepaXml(
         int $clubId,
@@ -615,7 +630,8 @@ class SepaService {
         ClubAccount $account,
         int $totalCents,
         array $transactions,
-        string $msgId
+        string $msgId,
+        string $format = self::FORMAT_DEFAULT
     ): string {
         $now = Clock::nowOf($this->clock);
         $creationDateTime = $now->format('Y-m-d\TH:i:s');
@@ -623,7 +639,7 @@ class SepaService {
         $total = self::amount($totalCents);
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-        $xml .= '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.008.001.02" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' . "\n";
+        $xml .= '<Document xmlns="' . self::FORMATS[$format] . '" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' . "\n";
         $xml .= '  <CstmrDrctDbtInitn>' . "\n";
 
         // Group Header
@@ -657,7 +673,7 @@ class SepaService {
             // Creditor
             $xml .= '      <Cdtr><Nm>' . $this->text($creditorName) . '</Nm></Cdtr>' . "\n";
             $xml .= '      <CdtrAcct><Id><IBAN>' . htmlspecialchars(self::compact($account->getIban()), ENT_XML1) . '</IBAN></Id></CdtrAcct>' . "\n";
-            $xml .= '      <CdtrAgt>' . $this->agentXml(self::compact($account->getBic())) . '</CdtrAgt>' . "\n";
+            $xml .= '      <CdtrAgt>' . $this->agentXml(self::compact($account->getBic()), $format) . '</CdtrAgt>' . "\n";
             // charges shared, the only value the SEPA rulebooks allow
             $xml .= '      <ChrgBr>SLEV</ChrgBr>' . "\n";
             $xml .= '      <CdtrSchmeId><Id><PrvtId><Othr><Id>' . htmlspecialchars(self::compact($account->getCreditorId()), ENT_XML1) . '</Id><SchmeNm><Prtry>SEPA</Prtry></SchmeNm></Othr></PrvtId></Id></CdtrSchmeId>' . "\n";
@@ -667,7 +683,7 @@ class SepaService {
                 $xml .= '        <PmtId><EndToEndId>FEE-' . (int)$txn['feeId'] . '</EndToEndId></PmtId>' . "\n";
                 $xml .= '        <InstdAmt Ccy="EUR">' . self::amount($txn['cents']) . '</InstdAmt>' . "\n";
                 $xml .= '        <DrctDbtTx><MndtRltdInf><MndtId>' . htmlspecialchars($txn['mandateReference'], ENT_XML1) . '</MndtId><DtOfSgntr>' . $txn['mandateDate'] . '</DtOfSgntr></MndtRltdInf></DrctDbtTx>' . "\n";
-                $xml .= '        <DbtrAgt>' . $this->agentXml($txn['bic']) . '</DbtrAgt>' . "\n";
+                $xml .= '        <DbtrAgt>' . $this->agentXml($txn['bic'], $format) . '</DbtrAgt>' . "\n";
                 $xml .= '        <Dbtr><Nm>' . $this->text($txn['name']) . '</Nm></Dbtr>' . "\n";
                 $xml .= '        <DbtrAcct><Id><IBAN>' . htmlspecialchars($txn['iban'], ENT_XML1) . '</IBAN></Id></DbtrAcct>' . "\n";
                 $xml .= '        <RmtInf><Ustrd>' . $this->text($txn['reference'], 140) . '</Ustrd></RmtInf>' . "\n";

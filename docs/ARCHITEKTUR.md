@@ -218,7 +218,7 @@ nicht (dafür gibt es die Suche mit der Zwei-Vereins-Prüfung). Eine Funktion au
 Oberfläche schickt 20), jede Zeile über `MemberService::create()` samt Protokoll.
 
 ## SEPA-Lastschrift
-- Pro Verein und Bankkonto wird eine pain.008.001.02-Datei erzeugt.
+- Pro Verein und Bankkonto wird eine pain.008.001.02-Datei erzeugt, auf Wunsch (`format=pain.008.001.08`, Auswahl im SEPA-Tab, #90) eine pain.008.001.08-Datei: anderer Namespace und `BICFI` statt `BIC`, sonst gleicher Aufbau; es wird keine Anschrift mitgeschickt (bei Inlands- und SEPA-Lastschriften nicht nötig). Standard bleibt `.02`, bis Banken es nicht mehr annehmen (die Deutsche Kreditwirtschaft hat die Abkündigung vom November 2026 ausgesetzt).
 - Eingezogen wird nur, wenn die Person eine IBAN **und** ein Mandat mit Unterschriftsdatum hat. Alle anderen werden in
   Vorschau und Export mit Grund gemeldet.
 - Das unterschriebene Mandat liegt als normale Datei im Team-Ordner des Vereins in Nextcloud Files; in der
@@ -249,7 +249,7 @@ Oberfläche schickt 20), jede Zeile über `MemberService::create()` samt Protoko
   man den Lauf als bezahlt oder setzt ihn wieder auf unbezahlt (Recht „SEPA-Export“ und „Finanzen ändern“). Nur Beiträge, die noch
   im Einzug und in keinem neueren Lauf sind, werden geändert. Mahnungen lassen Beiträge im Einzug aus.
 - Ist der Kontoinhaber verstorben, wird nicht eingezogen (das Mandat endet mit dem Tod).
-- `SepaServiceTest` prüft die Datei gegen das offizielle Schema pain.008.001.02; die XSD wird wegen der ISO-Lizenz nicht
+- `SepaServiceTest` prüft die Datei gegen das offizielle Schema (pain.008.001.02 und .08); die XSDs wird wegen der ISO-Lizenz nicht
   eingecheckt, sondern in der CI geladen (Commit und Prüfsumme fest, siehe `.github/workflows/tests.yml`).
 
 ## Sicherung

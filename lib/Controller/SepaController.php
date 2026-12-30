@@ -47,13 +47,14 @@ class SepaController extends ApiController {
      * 
      * @param int $clubId Club to export
      * @param int|null $accountId Club bank account (creditor data comes from it)
+     * @param string $format pain.008.001.02 (default) or pain.008.001.08
      * @return StreamResponse
      */
     #[RequirePermission('verein.sepa.export')]
-    public function export(int $clubId, ?int $accountId = null, ?string $collectionDate = null): Response {
+    public function export(int $clubId, ?int $accountId = null, ?string $collectionDate = null, string $format = SepaService::FORMAT_DEFAULT): Response {
         try {
             // records the collection: its fees become "collecting" and are not in a later file again
-            $result = $this->service->export($clubId, $accountId, $collectionDate, $this->userSession?->getUser()?->getUID());
+            $result = $this->service->export($clubId, $accountId, $collectionDate, $this->userSession?->getUser()?->getUID(), $format);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }

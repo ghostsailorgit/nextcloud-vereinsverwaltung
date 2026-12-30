@@ -39,6 +39,12 @@ jobs:
             https://raw.githubusercontent.com/php-sepa-xml/php-sepa-xml/e5cfc5748cec9b02f7d3ca06012bf150ad3c8c2e/doc/ISO20022/pain/008/001/pain.008.001.02.xsd
           echo "1ce9e574ad74f48e33d956d876bfe32c7aa9cd57aef95941cdbf251b0fc6d9ad  tests/fixtures/pain.008.001.02.xsd" | sha256sum -c -
 
+      - name: SEPA schema (pain.008.001.08)
+        run: |
+          curl -fsSL --retry 3 --create-dirs -o tests/fixtures/pain.008.001.08.xsd \
+            https://raw.githubusercontent.com/php-sepa-xml/php-sepa-xml/e5cfc5748cec9b02f7d3ca06012bf150ad3c8c2e/doc/ISO20022/pain/008/001/pain.008.001.08.xsd
+          echo "3b2efe2239fceea22b17eb980df58c8b80db7322cf7781f8fd64ee8d17696210  tests/fixtures/pain.008.001.08.xsd" | sha256sum -c -
+
       - name: Unit tests
         run: vendor/bin/phpunit
 

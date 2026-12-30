@@ -1253,7 +1253,10 @@ OC.L10N.register(
         "Select all shown": "Alle angezeigten auswählen",
         "Clear selection": "Auswahl aufheben",
         "Change selected": "Ausgewählte ändern",
-        "Select {name}": "{name} auswählen"
+        "Select {name}": "{name} auswählen",
+        "File format": "Dateiformat",
+        "pain.008.001.02 is accepted by all banks today. Switch to pain.008.001.08 when your bank asks for it; ask your bank which of the two it takes.": "pain.008.001.02 nehmen heute alle Banken an. Auf pain.008.001.08 umstellen, sobald deine Bank es verlangt; frag am besten bei deiner Bank nach, welches der beiden sie annimmt.",
+        "Unknown file format": "Unbekanntes Dateiformat"
     },
     "nplurals=2; plural=(n != 1);"
 );

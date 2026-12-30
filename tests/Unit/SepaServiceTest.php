@@ -35,6 +35,12 @@ class SepaServiceTest extends TestCase {
      * (sha256 1ce9e574ad74f48e33d956d876bfe32c7aa9cd57aef95941cdbf251b0fc6d9ad, checked in CI)
      */
     private const SCHEMA = __DIR__ . '/../fixtures/pain.008.001.02.xsd';
+    /**
+     * pain.008.001.08 (#90), same source and download step:
+     *   curl -fsSL -o tests/fixtures/pain.008.001.08.xsd https://raw.githubusercontent.com/php-sepa-xml/php-sepa-xml/e5cfc5748cec9b02f7d3ca06012bf150ad3c8c2e/doc/ISO20022/pain/008/001/pain.008.001.08.xsd
+     * (sha256 3b2efe2239fceea22b17eb980df58c8b80db7322cf7781f8fd64ee8d17696210)
+     */
+    private const SCHEMA_08 = __DIR__ . '/../fixtures/pain.008.001.08.xsd';
 
     private FeeMapper&MockObject $fees;
     private MemberMapper&MockObject $members;
@@ -427,22 +433,31 @@ class SepaServiceTest extends TestCase {
         $this->service->generateSepaXml(self::CLUB);
     }
 
-    private function exportXml(): \DOMDocument {
+    private function exportXml(string $format = SepaService::FORMAT_DEFAULT): \DOMDocument {
         $dom = new \DOMDocument();
-        $this->assertTrue($dom->loadXML($this->service->generateSepaXml(self::CLUB)['xml']));
+        $this->assertTrue($dom->loadXML($this->service->generateSepaXml(self::CLUB, null, null, $format)['xml']));
         return $dom;
     }
 
     private function value(\DOMDocument $dom, string $path): string {
         $xp = new \DOMXPath($dom);
-        $xp->registerNamespace('p', 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.02');
+        $xp->registerNamespace('p', $dom->documentElement->namespaceURI);
         return (string)$xp->evaluate('string(' . $path . ')');
     }
 
-    public function testFileIsValidAgainstTheOfficialSchema(): void {
-        if (!is_file(self::SCHEMA)) {
+    /** @return array<string, array{string, string}> */
+    public static function formats(): array {
+        return [
+            'pain.008.001.02' => ['pain.008.001.02', self::SCHEMA, 'BIC'],
+            'pain.008.001.08' => ['pain.008.001.08', self::SCHEMA_08, 'BICFI'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('formats')]
+    public function testFileIsValidAgainstTheOfficialSchema(string $format, string $schema, string $bicTag): void {
+        if (!is_file($schema)) {
             if (getenv('CI')) {
-                $this->fail('SEPA schema missing: ' . self::SCHEMA . ' (see the download step in .github/workflows/tests.yml)');
+                $this->fail('SEPA schema missing: ' . $schema . ' (see the download step in .github/workflows/tests.yml)');
             }
             $this->markTestSkipped('SEPA schema not downloaded, see the comment on SepaServiceTest::SCHEMA');
         }
@@ -457,17 +472,17 @@ class SepaServiceTest extends TestCase {
         $this->account->setIban('de89 3704 0044 0532 0130 00');
         $this->account->setBic('');
 
-        $dom = $this->exportXml();
+        $dom = $this->exportXml($format);
 
         libxml_use_internal_errors(true);
-        $valid = $dom->schemaValidate(self::SCHEMA);
+        $valid = $dom->schemaValidate($schema);
         $errors = array_map(fn ($e) => trim($e->message), libxml_get_errors());
         libxml_clear_errors();
         $this->assertTrue($valid, implode("\n", $errors));
 
         $this->assertSame('0.30', $this->value($dom, '//p:GrpHdr/p:CtrlSum'), 'control sum in cents, not a float sum');
         $this->assertSame('Zoe Lukasz', $this->value($dom, '(//p:Dbtr/p:Nm)[2]'));
-        $this->assertSame('COBADEFFXXX', $this->value($dom, '(//p:DbtrAgt//p:BIC)[1]'));
+        $this->assertSame('COBADEFFXXX', $this->value($dom, '(//p:DbtrAgt//p:' . $bicTag . ')[1]'));
         $this->assertSame('DE89370400440532013000', $this->value($dom, '//p:CdtrAcct//p:IBAN'));
         $this->assertSame('SLEV', $this->value($dom, '//p:ChrgBr'));
     }
@@ -628,6 +643,29 @@ class SepaServiceTest extends TestCase {
         if (is_file(self::SCHEMA)) {
             $this->assertTrue($dom->schemaValidate(self::SCHEMA));
         }
+    }
+
+    public function testTheNewerFormatChangesOnlyNamespaceAndBicTag(): void {
+        $this->person(1, 'Anna', 'Ok', 'DE02120300000000202051', 'COBADEFFXXX');
+        $this->mandate(1, '2021-01-05');
+        $this->fee(10, 1, 5.0);
+        $this->account->setBic('GENODEF1S02');
+
+        $old = $this->service->generateSepaXml(self::CLUB)['xml'];
+        $new = $this->service->generateSepaXml(self::CLUB, null, null, 'pain.008.001.08')['xml'];
+
+        $this->assertStringContainsString('xmlns="urn:iso:std:iso:20022:tech:xsd:pain.008.001.02"', $old, 'the old format stays the default');
+        $this->assertStringContainsString('<BIC>COBADEFFXXX</BIC>', $old);
+        $this->assertStringContainsString('xmlns="urn:iso:std:iso:20022:tech:xsd:pain.008.001.08"', $new);
+        $this->assertStringContainsString('<BICFI>COBADEFFXXX</BICFI>', $new);
+        $this->assertStringContainsString('<BICFI>GENODEF1S02</BICFI>', $new, 'the creditor agent too');
+        $this->assertStringNotContainsString('<BIC>', $new);
+        $this->assertStringNotContainsString('PstlAdr', $new, 'no address: not needed for SEPA debits');
+    }
+
+    public function testAnUnknownFormatIsRefused(): void {
+        $this->expectException(\OCA\Verein\Exception\ValidationException::class);
+        $this->service->generateSepaXml(self::CLUB, null, null, 'pain.008.001.99');
     }
 
     public function testMembersOfTheClubAreNotLookedUpOneByOne(): void {

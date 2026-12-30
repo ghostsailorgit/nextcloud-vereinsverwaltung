@@ -96,7 +96,7 @@ Hinweise: Die Sicherung enthält personenbezogene Daten, sie ist wie die Datenba
 
 - Im Reiter **Verein** je Bankkonto IBAN, BIC und **Gläubiger-Identifikationsnummer** eintragen (bei der Bundesbank beantragt).
 - Pro Mitglied IBAN und Mandat erfassen: **Unterschriftsdatum** ist Pflicht für den Einzug, die Mandatsreferenz wird sonst automatisch gebildet. Das unterschriebene Mandat lässt sich als Datei aus Nextcloud verknüpfen.
-- Die Datei entspricht pain.008.001.02, alle Einzüge werden als Folgelastschrift (RCUR) gekennzeichnet. **Prüfen Sie die erste Datei vor dem Einreichen mit dem Prüfwerkzeug Ihrer Bank** und ziehen Sie zunächst kleine Beträge ein.
+- Die Datei entspricht standardmäßig pain.008.001.02; im SEPA-Tab lässt sich pain.008.001.08 wählen (fragen Sie Ihre Bank, welches Format sie annimmt). Alle Einzüge werden als Folgelastschrift (RCUR) gekennzeichnet. **Prüfen Sie die erste Datei vor dem Einreichen mit dem Prüfwerkzeug Ihrer Bank** und ziehen Sie zunächst kleine Beträge ein.
 
 ## Fehlerbehebung
 
