@@ -1,6 +1,6 @@
 # Planung
 
-Stand: Version 1.32.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
+Stand: Version 1.33.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Absicht. Wünsche und Ideen gern als [Issue](https://github.com/ghostsailorgit/nextcloud-vereinsverwaltung/issues).
 
 ## Fertig
 
@@ -11,7 +11,7 @@ Stand: Version 1.32.0. Die Reihenfolge ist keine Zusage, sondern die aktuelle Ab
 | Mitgliedsbestätigung | E-Mail mit eigenem Text und Platzhaltern (auch eigene Felder, nur die für den Absender sichtbaren), nur auf Wunsch, Mitglieds-IBAN gekürzt |
 | Bestandsmeldung | Jahrgänge nach Geschlecht zum Stichtag, XML-Datei der DOSB-Schnittstelle |
 | Gruppen | Gruppen innerhalb des Vereins (z. B. Trainingsgruppen) mit Ein- und Austritt je Aufenthalt, Anzeige und Filter in der Mitgliederliste |
-| Rechte | Rollen je Verein, auch nur für einzelne Gruppen (Abteilungsleitungen), automatische Rechte aus der Vereinsfunktion, Ämter je Verein als Bezeichnung, Selbstauskunft „Meine Daten“ |
+| Rechte | Rollen je Verein, auch nur für einzelne Gruppen (Abteilungsleitungen), automatische Rechte aus der Vereinsfunktion, Ämter je Verein als Bezeichnung, Selbstauskunft „Meine Daten“, auf Wunsch automatisch ein Nextcloud-Konto für neue Mitglieder |
 | Beiträge | Kategorien (ein Betrag oder nach Alter gestaffelt mit einstellbarem Stichtag, jährlich bis monatlich zahlbar, einmalige Aufnahmegebühr, eigener Verwendungszweck), Beitragslauf mit Vorschau (wahlweise anteilig bei Eintritt im laufenden Jahr, oder Eintrittsjahr ganz beitragsfrei per Häkchen am Mitglied), Überfällige markieren, Mahnwesen (Zahlungserinnerung, 1. und letzte Mahnung, Schreiben per E-Mail über den Nextcloud-Mailserver oder als PDF), Mitglieder deaktivieren, zusätzlicher Beitrag je Gruppe (Abteilungsbeiträge), je Mitglied abweichend |
 | SEPA | Lastschriftdatei (pain.008.001.02, auf Wunsch pain.008.001.08) je Verein und Konto, in der CI gegen das offizielle Schema geprüft, SEPA-Zeichensatz, Einzug nie vor Fälligkeit, Einzugsdatum nach Bankarbeitstagen oder frei wählbar, freiwillige Vorabankündigung per E-Mail, Mandatsverwaltung, Meldung nicht einziehbarer Beiträge mit Grund, Einzugsläufe mit Status „im Einzug“ (kein doppelter Einzug, danach bezahlt oder zurück auf offen), Buchungsübersicht je Einzug (CSV) |
 | Online-Zahlung | Zahlungslinks von Mollie per E-Mail, eigener API-Schlüssel je Verein (auch Testschlüssel), bezahlte Beiträge werden automatisch verbucht, kein doppelter Einzug per SEPA. Mitglieder zahlen ihren Beitrag unter „Meine Daten“ selbst, verlängern vorzeitig und spenden (je Verein einschaltbar) |

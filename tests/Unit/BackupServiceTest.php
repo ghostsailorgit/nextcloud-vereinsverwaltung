@@ -178,6 +178,13 @@ class BackupServiceTest extends TestCase {
         $this->assertCount(count(BackupService::TABLES) - count(BackupService::ADMIN_ONLY_TABLES), $result['tables']);
     }
 
+    public function testARestoreByANonAdminKeepsTheGroupOfNewAccounts(): void {
+        $this->assertSame(
+            [['account_group' => 'members', 'id' => 1, 'name' => 'A'], ['account_group' => null, 'id' => 2, 'name' => 'B']],
+            BackupService::keepAccountGroups([['id' => 1, 'name' => 'A', 'account_group' => 'board'], ['id' => 2, 'name' => 'B', 'account_group' => 'board']], [['id' => '1', 'account_group' => 'members']])
+        );
+    }
+
     public function testTheSummaryShowsWhichTablesANonAdminRestoreKeeps(): void {
         $service = $this->serviceWithFailingWrite(null, $db);
 

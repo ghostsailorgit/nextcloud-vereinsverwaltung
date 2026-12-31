@@ -24,6 +24,7 @@ return [
         ['name' => 'club#update', 'url' => '/clubs/{clubId}', 'verb' => 'PUT'],
         ['name' => 'club#destroy', 'url' => '/clubs/{clubId}', 'verb' => 'DELETE'],
         ['name' => 'club#updateRoleMapping', 'url' => '/clubs/{clubId}/role-mapping', 'verb' => 'PUT'],
+        ['name' => 'club#updateAccountGroup', 'url' => '/clubs/{clubId}/account-group', 'verb' => 'PUT'],
         ['name' => 'club#createFeeRate', 'url' => '/clubs/{clubId}/fee-rates', 'verb' => 'POST'],
         ['name' => 'club#updateFeeRate', 'url' => '/clubs/{clubId}/fee-rates/{rateId}', 'verb' => 'PUT'],
         ['name' => 'club#destroyFeeRate', 'url' => '/clubs/{clubId}/fee-rates/{rateId}', 'verb' => 'DELETE'],

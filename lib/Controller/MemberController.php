@@ -55,7 +55,8 @@ class MemberController extends Controller {
         private ?CustomFieldService $customFields = null,
         private ?\OCA\Verein\Service\MemberScope $scope = null,
         private ?\OCA\Verein\Service\MemberPhotoService $photos = null,
-        private ?\OCA\Verein\Service\MemberBulkService $bulk = null
+        private ?\OCA\Verein\Service\MemberBulkService $bulk = null,
+        private ?\OCA\Verein\Service\MemberAccountService $memberAccounts = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         parent::__construct($AppName, $request);
@@ -423,9 +424,12 @@ class MemberController extends Controller {
                 }
                 return $member;
             });
+            // after the member is saved: an account cannot be rolled back
+            $account = $this->memberAccounts?->provision($this->clubId(), $member, $this->canManageRoles());
             return new JSONResponse([
                 'status' => 'ok',
-                'data' => $this->present($member)
+                'data' => $this->present($account === null ? $member : $this->memberService->find($this->clubId(), $member->getId())),
+                'account' => $account
             ], 201);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);

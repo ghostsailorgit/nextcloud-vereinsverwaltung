@@ -346,8 +346,12 @@ class BackupService {
         $this->db->beginTransaction();
         try {
             // afterwards the same id can be another club, whose payments must not go to the previous one's Mollie account
-            foreach ($this->dumpTable('verein_clubs') as $club) {
+            $clubs = $this->dumpTable('verein_clubs');
+            foreach ($clubs as $club) {
                 $this->mollieKeys?->forget((int)$club['id']);
+            }
+            if (!$includeAdminTables) {
+                $backup['tables']['verein_clubs'] = self::keepAccountGroups($backup['tables']['verein_clubs'] ?? [], $clubs);
             }
             foreach ($present as $table) {
                 $qb = $this->db->getQueryBuilder();
@@ -376,6 +380,18 @@ class BackupService {
             $counts[$table] = count($backup['tables'][$table]);
         }
         return ['safetyBackup' => $safety['name'], 'tables' => $counts];
+    }
+
+    /**
+     * Only Nextcloud administrators choose the group new accounts join, so a backup restored by someone else must not either.
+     *
+     * @param array<int, array<string, mixed>> $restored
+     * @param array<int, array<string, mixed>> $current
+     * @return array<int, array<string, mixed>>
+     */
+    public static function keepAccountGroups(array $restored, array $current): array {
+        $groups = array_column($current, 'account_group', 'id');
+        return array_map(fn (array $club) => ['account_group' => $groups[$club['id'] ?? 0] ?? null] + $club, $restored);
     }
 
     private function insertRow(string $table, array $row): void {

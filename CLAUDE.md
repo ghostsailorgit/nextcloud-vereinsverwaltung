@@ -92,6 +92,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
    them read-only (`lockedFields` in the member JSON). `searchUsers` names the linked person only for members of this club.
    Member writes (`MemberService::update()`/`setLeaveDate()`) lock person + membership and compare the client's revision
    (`Member::revision()`, If-Match → 412) in one transaction (#68); a new write path for member data should do the same.
+   `verein_clubs.account_group` (the Nextcloud group of the accounts new members get, `MemberAccountService`) is Nextcloud-admin only, never
+   `admin`, and kept when a non-admin restores a backup: a group can carry rights. An existing account is only linked with `verein.role.manage`.
 4. **Automatic rights** (`RoleService::derivedRoles()`): explicit assignments + roles mapped from the linked
    person's *active* memberships (not left by today - `Membership::hasLeftBy()`, the leave day itself still counts - not
    deceased, not deactivated). A leave date in the future ends rights only after that day; `Member::isFormer($today)` likewise. Deactivating a membership

@@ -51,6 +51,20 @@ Wird ein Nextcloud-Konto gelöscht, entfernt `Listener\UserDeletedListener` sein
 Person (`RoleService::forgetUser()`); der Mitgliedsdatensatz bleibt. Sonst bekäme ein später neu angelegtes Konto mit
 demselben Benutzernamen die Rechte und „Meine Daten“ der früheren Person.
 
+**Konten für neue Mitglieder** (`MemberAccountService`, `verein_clubs.account_group`): Legt ein Nextcloud-Administrator im Reiter
+„Verein“ eine Nextcloud-Gruppe fest, bekommt jedes einzeln angelegte Mitglied ein Nextcloud-Konto in dieser Gruppe. Leer = aus.
+- Nur beim Anlegen im Mitgliederformular (`MemberController::create()`), nicht beim CSV-Import und nicht beim Übernehmen aus
+  einem anderen Verein. Ausgetretene und Verstorbene bekommen keins.
+- Nur Nextcloud-Administratoren ändern die Gruppe (`PUT /clubs/{clubId}/account-group`), denn eine Gruppe kann Rechte geben; `admin`
+  ist immer ausgeschlossen, auch beim Verwenden. Stellt ein Nicht-Administrator eine Sicherung wieder her, bleibt die aktuelle Gruppe.
+- Gibt es schon genau ein Konto mit der E-Mail-Adresse, wird es nur verknüpft, wenn die anlegende Person „Rollen verwalten“ darf und
+  das Konto noch niemandem gehört. Die Meldung nennt das Konto: Nextcloud prüft selbst eingetragene E-Mail-Adressen nicht.
+- Der Anmeldename ist `vorname.nachname`; ist er vergeben, `vorname.nachname.zufallswort`. Er ist zufällig, wenn Nextcloud so eingestellt ist
+  (`newUser.generateUserID`; andere Nutzer können Anmeldenamen sehen). Die Person bekommt eine E-Mail des Vereins (`ClubMailer`) mit einem
+  7 Tage gültigen Link zum Setzen des Passworts (`IVerificationToken`, wie „Passwort vergessen“); niemand sonst sieht ein Passwort.
+- Das Konto entsteht erst, wenn das Mitglied gespeichert ist. Klappt es nicht, bleibt das Mitglied, und die Meldung nennt den Grund.
+- Beim Austritt bleiben Konto und Gruppe bestehen; nur die Rechte in der App enden.
+
 Damit sich niemand selbst befördert, dürfen **Funktion und Konto-Verknüpfung nur ändern, wer „Rollen verwalten“
 darf**. Vereine anlegen/löschen und Rollendefinitionen ändern dürfen nur Nextcloud-Administratoren.
 

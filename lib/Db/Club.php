@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMailReplyTo(?string $mailReplyTo)
  * @method ?bool getDonationsEnabled()
  * @method void setDonationsEnabled(?bool $donationsEnabled)
+ * @method ?string getAccountGroup()
+ * @method void setAccountGroup(?string $accountGroup)
  * @method ?string getCreatedAt()
  * @method void setCreatedAt(?string $createdAt)
  * @method ?string getUpdatedAt()
@@ -67,6 +69,8 @@ class Club extends Entity implements JsonSerializable {
     protected ?string $offices = null;
     // members can donate online (needs a Mollie key)
     protected ?bool $donationsEnabled = null;
+    // Nextcloud group of the accounts created for new members, null = none are created (MemberAccountService)
+    protected ?string $accountGroup = null;
     protected ?string $createdAt = null;
     protected ?string $updatedAt = null;
 
@@ -139,6 +143,7 @@ class Club extends Entity implements JsonSerializable {
             'addressBookGroups' => $this->getAddressBookGroupsArray(),
             'addressBookFields' => $this->getAddressBookFieldList(),
             'donationsEnabled' => (bool)$this->donationsEnabled,
+            'accountGroup' => $this->accountGroup,
             'roleMapping' => (object)$this->getRoleMappingArray(),
         ];
     }

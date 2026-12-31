@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.33.0] - 2026-12-31
+
+### ✨ Neu
+- **Nextcloud-Konto für neue Mitglieder:** Legt ein Nextcloud-Administrator im Reiter „Verein“ eine Nextcloud-Gruppe fest, bekommt jedes neu angelegte Mitglied mit E-Mail-Adresse automatisch ein Konto in dieser Gruppe und eine E-Mail zum Setzen des Passworts. Der Kontoname ist `vorname.nachname` (ist er vergeben, kommt ein zufälliges Wort dazu), oder ganz zufällig, wenn Nextcloud Kontonamen selbst erzeugen soll. Ein vorhandenes Konto mit derselben Adresse wird verknüpft, wenn die anlegende Person „Rollen verwalten“ darf. Beim CSV-Import und beim Übernehmen aus einem anderen Verein entstehen keine Konten.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

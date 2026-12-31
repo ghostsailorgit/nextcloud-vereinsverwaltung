@@ -21,6 +21,7 @@ Alle Adressen liegen unter `/index.php/apps/verein`. Anfragen brauchen eine ange
 | PUT | `/clubs/{clubId}` | `verein.club.manage` |
 | DELETE | `/clubs/{clubId}` | Nextcloud-Administrator |
 | PUT | `/clubs/{clubId}/role-mapping` | `verein.role.manage` |
+| PUT | `/clubs/{clubId}/account-group` | Nextcloud-Administrator |
 | POST | `/clubs/{clubId}/fee-rates` | `verein.club.manage` |
 | PUT | `/clubs/{clubId}/fee-rates/{rateId}` | `verein.club.manage` |
 | DELETE | `/clubs/{clubId}/fee-rates/{rateId}` | `verein.club.manage` |
