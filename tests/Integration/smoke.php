@@ -212,6 +212,42 @@ if ($mode === 'run') {
     $donations->delete($donation);
     svc(MemberService::class)->remove($clubId, $payer->getId());
 
+    // Nextcloud account for a new member (no mail server here: Nextcloud's null transport accepts the email and drops it)
+    svc(\OCP\IConfig::class)->setSystemValue('mail_smtpmode', 'null');
+    svc(\OCP\IGroupManager::class)->createGroup('ci-members');
+    $accounts = svc(\OCA\Verein\Service\MemberAccountService::class);
+    $accounts->setGroup($clubId, 'ci-members');
+    $newcomer = svc(MemberService::class)->create($clubId, ['name' => 'CI Neu', 'firstName' => 'Jörg', 'email' => 'neu@example.org']);
+    $account = $accounts->provision($clubId, $newcomer, false);
+    check(($account['type'] ?? '') === 'success' && str_contains($account['message'], 'joerg.ci.neu'), 'account created: ' . json_encode($account));
+    check(svc(\OCP\IGroupManager::class)->isInGroup('joerg.ci.neu', 'ci-members') && svc(MemberService::class)->find($clubId, $newcomer->getId())->getUserId() === 'joerg.ci.neu', 'account linked and in the group');
+    $twin = svc(MemberService::class)->create($clubId, ['name' => 'CI Zwilling', 'email' => 'NEU@example.org']);
+    check($accounts->provision($clubId, $twin, true)['type'] === 'warning' && svc(MemberService::class)->find($clubId, $twin->getId())->getUserId() === null, 'an account belongs to one person only');
+    $accounts->setGroup($clubId, null);
+    svc(MemberService::class)->remove($clubId, $twin->getId());
+    svc(MemberService::class)->remove($clubId, $newcomer->getId());
+    svc(\OCP\IUserManager::class)->get('joerg.ci.neu')->delete();
+
+    // a group of the club connected to a new Nextcloud group: in, by hand, out again
+    $nc = svc(\OCA\Verein\Service\NextcloudGroupService::class);
+    $clubGroup = $groups->create($clubId, ['name' => 'CI Verbunden']);
+    $person = svc(MemberService::class)->create($clubId, ['name' => 'CI Konto', 'joinDate' => '2020-01-01']);
+    svc(MemberService::class)->linkAccount($clubId, $person->getId(), 'admin');
+    $stay = $groups->addMember($clubId, $clubGroup->getId(), $person->getId(), '2020-01-01');
+    $gid = $nc->connectNew($clubId, $clubGroup->getId())->getNcGroup();
+    svc(\OCP\IGroupManager::class)->get($gid)->addUser(svc(\OCP\IUserManager::class)->get('ci-user'));
+    $nc->sync();
+    $nc->sync();
+    $inGroup = fn (string $uid) => svc(\OCP\IGroupManager::class)->isInGroup($uid, $gid);
+    check($inGroup('admin') && $inGroup('ci-user') && count(svc(\OCA\Verein\Db\NextcloudAccessMapper::class)->findAll()) === 1, "connected Nextcloud group $gid: member added");
+    $groups->updatePeriod($clubId, $stay->getId(), '2020-01-01', '2020-12-31');
+    $nc->sync();
+    check(!$inGroup('admin') && $inGroup('ci-user') && svc(\OCA\Verein\Db\NextcloudAccessMapper::class)->findAll() === [], 'left the group: taken out, whoever was added by hand stays');
+    svc(\OCP\IGroupManager::class)->get($gid)->delete();
+    check(svc(\OCA\Verein\Db\ClubGroupMapper::class)->find($clubGroup->getId())->getNcGroup() === null, 'deleted Nextcloud group is disconnected');
+    $groups->delete($clubId, $clubGroup->getId());
+    svc(MemberService::class)->remove($clubId, $person->getId());
+
     // audit log paging over real rows
     $log = svc(AuditLogMapper::class);
     $page1 = $log->findByClub($clubId, null, null, 5);

@@ -131,7 +131,7 @@ class ClubGroupService {
         foreach ($this->periods->findByGroup($groupId) as $period) {
             $member = $members[$period->getMemberId()] ?? null;
             if ($member !== null) {
-                $rows[] = $period->jsonSerialize() + ['memberName' => $member->getFullName(), 'memberFormer' => $member->isFormer()];
+                $rows[] = $period->jsonSerialize() + ['memberName' => $member->getFullName(), 'memberFormer' => $member->isFormer(), 'hasAccount' => (string)$member->getUserId() !== ''];
             }
         }
         usort($rows, fn (array $a, array $b) => [mb_strtolower($a['memberName']), $b['joinedOn']] <=> [mb_strtolower($b['memberName']), $a['joinedOn']]);

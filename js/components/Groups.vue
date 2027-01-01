@@ -30,21 +30,42 @@
         </div>
       </form>
 
+      <form v-if="connecting.group" class="group-form" @submit.prevent="connect">
+        <NcSelect
+          v-model="connecting.choice"
+          class="nextcloud-choice"
+          :options="connecting.options"
+          :input-label="t('verein', 'Nextcloud group for “{name}”', { name: connecting.group.name })"
+          :placeholder="t('verein', 'Select…')"
+          label="label"
+          :clearable="false"
+          @search="searchNextcloudGroups"
+        />
+        <p class="hint group-fee-hint">{{ t('verein', 'Current members with a linked Nextcloud account are added to the Nextcloud group and get access to everything shared with it. They are removed when they leave. People added in Nextcloud by hand stay. Whoever may manage the members of this group then decides who gets in.') }}</p>
+        <div class="buttons">
+          <NcButton type="submit" variant="primary" :disabled="busy || !connecting.choice">{{ t('verein', 'Connect') }}</NcButton>
+          <NcButton type="button" variant="tertiary" @click="connecting.group = null">{{ t('verein', 'Cancel') }}</NcButton>
+        </div>
+      </form>
+
       <div v-if="groups.length" class="table-scroll">
         <table>
-          <thead><tr><th>{{ t('verein', 'Group') }}</th><th>{{ t('verein', 'Description') }}</th><th v-if="canLinkFee">{{ t('verein', 'Fee category') }}</th><th class="num">{{ t('verein', 'Current members') }}</th><th>{{ t('verein', 'Actions') }}</th></tr></thead>
+          <thead><tr><th>{{ t('verein', 'Group') }}</th><th>{{ t('verein', 'Description') }}</th><th v-if="canLinkFee">{{ t('verein', 'Fee category') }}</th><th v-if="showNextcloud">{{ t('verein', 'Nextcloud group') }}</th><th class="num">{{ t('verein', 'Current members') }}</th><th>{{ t('verein', 'Actions') }}</th></tr></thead>
           <tbody>
             <tr v-for="g in groups" :key="g.id" :class="{ selected: selected && selected.id === g.id }">
               <td>{{ g.name }}</td>
               <td>{{ g.description || '–' }}</td>
               <td v-if="canLinkFee">{{ feeRateName(g.feeRateId) }}</td>
+              <td v-if="showNextcloud">{{ g.ncGroupName || '–' }}</td>
               <td class="num">{{ g.currentMembers }}</td>
               <td>
                 <div class="row-actions">
                   <NcButton variant="secondary" @click="open(g)">{{ t('verein', 'Open') }}</NcButton>
-                  <NcActions v-if="canDefine" force-menu :aria-label="t('verein', 'More actions for {name}', { name: g.name })">
-                    <NcActionButton close-after-click @click="startEdit(g)">{{ t('verein', 'Edit') }}</NcActionButton>
-                    <NcActionButton close-after-click @click="removeGroup(g)">{{ t('verein', 'Delete') }}</NcActionButton>
+                  <NcActions v-if="canDefine || canLinkFee" force-menu :aria-label="t('verein', 'More actions for {name}', { name: g.name })">
+                    <NcActionButton v-if="canDefine" close-after-click @click="startEdit(g)">{{ t('verein', 'Edit') }}</NcActionButton>
+                    <NcActionButton v-if="canLinkFee && !g.ncGroup" close-after-click @click="startConnect(g)">{{ t('verein', 'Connect Nextcloud group') }}</NcActionButton>
+                    <NcActionButton v-if="canLinkFee && g.ncGroup" close-after-click @click="disconnect(g)">{{ t('verein', 'Disconnect Nextcloud group') }}</NcActionButton>
+                    <NcActionButton v-if="canDefine" close-after-click @click="removeGroup(g)">{{ t('verein', 'Delete') }}</NcActionButton>
                   </NcActions>
                 </div>
               </td>
@@ -76,6 +97,7 @@
       </form>
 
       <h4>{{ t('verein', 'Current members ({count})', { count: current.length }) }}</h4>
+      <p v-if="selected.ncGroup && withoutAccount" class="hint">{{ n('verein', '%n member has no linked Nextcloud account and is not in the Nextcloud group.', '%n members have no linked Nextcloud account and are not in the Nextcloud group.', withoutAccount) }}</p>
       <div v-if="current.length" class="table-scroll">
         <table>
           <thead><tr><th>{{ t('verein', 'Member') }}</th><th>{{ t('verein', 'Date joined') }}</th><th v-if="showCurrentEnd">{{ t('verein', 'Date left') }}</th><th v-if="canLinkFee">{{ t('verein', 'Fee category') }}</th><th v-if="canManage">{{ t('verein', 'Actions') }}</th></tr></thead>
@@ -188,6 +210,9 @@ export default {
     // the last day still counts, as in ClubGroupMember::isCurrent()
     const isCurrent = (p) => (!p.leftOn || p.leftOn >= today()) && !p.memberFormer
     const current = computed(() => periods.value.filter(isCurrent))
+    const withoutAccount = computed(() => current.value.filter(p => !p.hasAccount).length)
+    const showNextcloud = computed(() => groups.value.some(g => g.ncGroup))
+    const connecting = reactive({ group: null, choice: null, options: [] })
     const earlier = computed(() => periods.value.filter(p => !isCurrent(p)))
     const showCurrentEnd = computed(() => current.value.some(p => p.leftOn || p.id === editing.id))
 
@@ -245,8 +270,34 @@ export default {
       await loadGroups()
       if (selected.value && selected.value.id === form.id) selected.value = groups.value.find(g => g.id === form.id) || null
     })
+    const searchNextcloudGroups = async (search = '') => {
+      const group = connecting.group
+      const found = (await api.get('groups/nextcloud', { params: { search } })).data.data
+      if (connecting.group !== group) return
+      connecting.options = [{ id: null, label: t('verein', 'Create a new Nextcloud group') }, ...found]
+    }
+    const startConnect = (group) => call(async () => {
+      Object.assign(connecting, { group, choice: null, options: [] })
+      await searchNextcloudGroups()
+      connecting.choice = connecting.options[0]
+    })
+    const setConnection = async (group, payload) => {
+      await api.put(`groups/${group.id}/nextcloud`, payload)
+      await loadGroups()
+      if (selected.value) selected.value = groups.value.find(g => g.id === selected.value.id) || null
+    }
+    const connect = () => call(async () => {
+      await setConnection(connecting.group, connecting.choice.id === null ? { create: 1 } : { ncGroup: connecting.choice.id })
+      connecting.group = null
+      showSuccess(t('verein', 'Nextcloud group connected'))
+    })
+    const disconnect = async (group) => {
+      if (!(await confirmAction(t('verein', 'Disconnect Nextcloud group'), t('verein', 'Everyone added automatically is removed from “{name}” and loses access to what is shared with it. The Nextcloud group itself stays. Only its group administrator or a Nextcloud administrator can connect it again.', { name: group.ncGroupName }), { labelConfirm: t('verein', 'Disconnect'), severity: 'error' }))) return
+      await call(() => setConnection(group, { ncGroup: '' }))
+    }
     const removeGroup = async (group) => {
-      if (!(await confirmAction(t('verein', 'Delete group'), t('verein', 'Delete “{name}” with all recorded periods of its members?', { name: group.name }), { labelConfirm: t('verein', 'Delete'), severity: 'error' }))) return
+      if (!(await confirmAction(t('verein', 'Delete group'), t('verein', 'Delete “{name}” with all recorded periods of its members?', { name: group.name })
+        + (group.ncGroup ? ' ' + t('verein', 'Everyone added automatically is removed from the Nextcloud group “{name}” and loses access to what is shared with it.', { name: group.ncGroupName }) : ''), { labelConfirm: t('verein', 'Delete'), severity: 'error' }))) return
       await call(async () => {
         await api.delete(`groups/${group.id}`)
         if (selected.value && selected.value.id === group.id) selected.value = null
@@ -298,7 +349,7 @@ export default {
     })
 
     return {
-      t, formatDate, canManage, canDefine, canLinkFee, feeRateOptions, feeRateName, groups, loaded, busy, showForm, form, selected, adding, editing, current, earlier, showCurrentEnd, memberOptions,
+      t, n, connecting, withoutAccount, showNextcloud, startConnect, searchNextcloudGroups, connect, disconnect, formatDate, canManage, canDefine, canLinkFee, feeRateOptions, feeRateName, groups, loaded, busy, showForm, form, selected, adding, editing, current, earlier, showCurrentEnd, memberOptions,
       open, startAdd, startEdit, saveGroup, removeGroup, addMembers, startEditPeriod, startEnd, savePeriod, removePeriod,
     }
   },
@@ -315,6 +366,7 @@ export default {
 }
 .section-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hint { color: var(--color-text-maxcontrast); }
+.nextcloud-choice { grid-column: 1 / -1; max-width: 480px; }
 .group-fee-hint { grid-column: 1 / -1; margin: 0; }
 .fee-cell { min-width: 200px; }
 .group-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; align-items: end; }

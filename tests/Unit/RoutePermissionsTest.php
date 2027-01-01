@@ -35,7 +35,7 @@ class RoutePermissionsTest extends TestCase {
      */
     private const ADMIN_ONLY = [
         'club#create',
-        'club#destroy',
+        'club#updateAccountGroup', 'club#destroy',
         'role#store',
         'role#update',
         'role#destroy',

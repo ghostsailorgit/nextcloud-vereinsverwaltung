@@ -30,8 +30,9 @@ Verein ──< Mitgliedschaft >── Person ── (optional) Nextcloud-Konto
 | `verein_roles` | Rollendefinitionen (gelten für alle Vereine, nur Nextcloud-Admins ändern sie) |
 | `verein_clubs.offices` / `verein_memberships.office` | Ämter: Liste des Vereins (JSON) und das Amt einer Mitgliedschaft (muss in der Liste stehen, wird in deren Schreibweise gespeichert). Reine Bezeichnung ohne Rechte. |
 | `verein_user_roles` | wer hat welche Rolle in welchem Verein; `group_ids` (JSON, leer = ganzer Verein): nur für die Mitglieder dieser Gruppen (Abteilungsleitungen). Eine solche Zuweisung gibt nur `verein.member.view`/`verein.member.manage` weiter (`RoleService::SCOPABLE_PERMISSIONS`), und zwar für alle, die gerade in einer der Gruppen sind; `MemberScope` filtert Mitgliederliste, Einzelansicht, Gruppen, Statistik, Exporte, Datenauskunft und Bestandsmeldung, alles andere (Gruppen anlegen, Import, Übernahme aus anderen Vereinen) braucht das Recht für den ganzen Verein. |
-| `verein_groups` | Gruppen eines Vereins, z. B. Trainingsgruppen (keine Nextcloud-Gruppen, die meisten Mitglieder haben kein Konto); `fee_rate_id`: Beitragskategorie, die Mitglieder der Gruppe zusätzlich zahlen |
+| `verein_groups` | Gruppen eines Vereins, z. B. Trainingsgruppen (keine Nextcloud-Gruppen, die meisten Mitglieder haben kein Konto); `nc_group`: verbundene Nextcloud-Gruppe (siehe „Verbundene Nextcloud-Gruppen“); `fee_rate_id`: Beitragskategorie, die Mitglieder der Gruppe zusätzlich zahlen |
 | `verein_group_members` | je Aufenthalt eines Mitglieds in einer Gruppe eine Zeile mit Ein- und Austritt; Zeiträume derselben Person in derselben Gruppe dürfen sich nicht überschneiden; der letzte Tag zählt noch mit (`ClubGroupMember::isCurrent()`, für Anzeige, Zählung und Rechte der Abteilungsleitungen gleich); `fee_rate_id`: eigene Beitragskategorie des Mitglieds in dieser Gruppe statt der der Gruppe (leer = die der Gruppe) |
+| `verein_nc_access` | welches Konto die App selbst in welche Nextcloud-Gruppe aufgenommen hat; nur diese nimmt sie wieder heraus. Beschreibt die laufende Nextcloud, steht deshalb nicht in Sicherungen (`BackupService::LIVE_TABLES`) |
 | `verein_custom_fields` | Eigene Felder eines Vereins: Name, Art (`text`, `longtext`, `number`, `date`, `select`, `multiselect`, `checkbox`), Auswahlmöglichkeiten (JSON), `option_colors` (JSON: Möglichkeit → Farbname aus `CustomField::COLORS`, wie die Farbe aussieht, legt `ChoiceLabels.vue` fest), Pflichtfeld, in der Liste anzeigen, Reihenfolge, `section_id` (leer = kein Bereich) |
 | `verein_custom_sections` | Bereiche der eigenen Felder: Name, Reihenfolge, `view_roles`/`edit_roles` (Rollen-IDs als JSON). Felder eines Bereichs sehen nur Rollen aus einer der beiden Listen, ändern nur Rollen aus `edit_roles` (plus `verein.member.manage`); wer `verein.club.manage` hat, sieht alles (`RoleService::sectionRoleIds()`, `CustomFieldService::access()`). Was jemand nicht sehen darf, verlässt den Server nicht (Liste, Formular, CSV-Export, Datenexport eines Mitglieds); Werte nicht änderbarer Felder werden beim Speichern und im Import ignoriert. Nur leere Bereiche lassen sich löschen. |
 | `verein_custom_values` | Wert eines eigenen Feldes je Verein und Person, als Text normiert (mehrzeiliger Text bis 5000 Zeichen mit `\n`, Zahl mit Punkt, Datum JJJJ-MM-TT, Mehrfachauswahl als JSON-Liste in der Reihenfolge der Möglichkeiten, Ja/Nein als „1“); gelöscht bei Austritt aus dem Verein, beim Anonymisieren und mit dem Feld |
@@ -50,6 +51,36 @@ Drei Quellen, die sich addieren:
 Wird ein Nextcloud-Konto gelöscht, entfernt `Listener\UserDeletedListener` seine Rollenzuweisungen und die Verknüpfung mit der
 Person (`RoleService::forgetUser()`); der Mitgliedsdatensatz bleibt. Sonst bekäme ein später neu angelegtes Konto mit
 demselben Benutzernamen die Rechte und „Meine Daten“ der früheren Person.
+
+**Konten für neue Mitglieder** (`MemberAccountService`, `verein_clubs.account_group`): Legt ein Nextcloud-Administrator im Reiter
+„Verein“ eine Nextcloud-Gruppe fest, bekommt jedes einzeln angelegte Mitglied ein Nextcloud-Konto in dieser Gruppe. Leer = aus.
+- Nur beim Anlegen im Mitgliederformular (`MemberController::create()`), nicht beim CSV-Import und nicht beim Übernehmen aus
+  einem anderen Verein. Ausgetretene und Verstorbene bekommen keins.
+- Nur Nextcloud-Administratoren ändern die Gruppe (`PUT /clubs/{clubId}/account-group`), denn eine Gruppe kann Rechte geben; `admin`
+  ist immer ausgeschlossen, auch beim Verwenden. Stellt ein Nicht-Administrator eine Sicherung wieder her, bleibt die aktuelle Gruppe.
+- Gibt es schon genau ein Konto mit der E-Mail-Adresse, wird es nur verknüpft, wenn die anlegende Person „Rollen verwalten“ darf und
+  das Konto noch niemandem gehört. Die Meldung nennt das Konto: Nextcloud prüft selbst eingetragene E-Mail-Adressen nicht.
+- Der Anmeldename ist `vorname.nachname`; ist er vergeben, `vorname.nachname.zufallswort`. Er ist zufällig, wenn Nextcloud so eingestellt ist
+  (`newUser.generateUserID`; andere Nutzer können Anmeldenamen sehen). Die Person bekommt eine E-Mail des Vereins (`ClubMailer`) mit einem
+  7 Tage gültigen Link zum Setzen des Passworts (`IVerificationToken`, wie „Passwort vergessen“); niemand sonst sieht ein Passwort.
+- Das Konto entsteht erst, wenn das Mitglied gespeichert ist. Klappt es nicht, bleibt das Mitglied, und die Meldung nennt den Grund.
+- Beim Austritt bleiben Konto und Gruppe bestehen; nur die Rechte in der App enden.
+
+**Verbundene Nextcloud-Gruppen** (`NextcloudGroupService`, `verein_groups.nc_group`): Eine Gruppe des Vereins lässt sich mit einer
+Nextcloud-Gruppe verbinden. Wer gerade in der Gruppe ist und ein verknüpftes Konto hat, ist dann auch in der Nextcloud-Gruppe und
+bekommt, was ihr in Nextcloud freigegeben ist (Decks, Teamordner, Collectives, …).
+- Verbinden und trennen darf, wer „Verein verwalten“ darf: eine neue Nextcloud-Gruppe („Verein – Gruppe“, nie eine vorhandene gleichen
+  Namens) oder eine, deren Gruppenverwalter die Person in Nextcloud ist. Nextcloud-Administratoren können jede Gruppe verbinden außer
+  `admin`. Die anlegende Person wird nicht Gruppenverwalter, denn das gäbe Rechte an den Konten.
+- Danach entscheidet, wer Mitglieder der Gruppe verwalten darf (auch eine Abteilungsleitung), wer in die Nextcloud-Gruppe kommt.
+- Nur in eine Richtung, vom Verein zu Nextcloud. Die App merkt sich in `verein_nc_access`, wen sie aufgenommen hat, und nimmt nur diese
+  Konten wieder heraus; von Hand Hinzugefügte bleiben. Wer von Hand entfernt wurde, aber noch in der Gruppe des Vereins ist, kommt wieder hinein.
+- Herausgenommen wird, wer die Gruppe oder den Verein verlässt, verstirbt, deaktiviert ist oder dessen Konto nicht mehr verknüpft ist;
+  ebenso alle Aufgenommenen, wenn die Verbindung getrennt oder die Gruppe des Vereins gelöscht wird. Die Nextcloud-Gruppe selbst bleibt.
+- Abgeglichen wird nach jeder Änderung in der App (`NextcloudGroupMiddleware`) und alle 15 Minuten (`NextcloudGroupJob`, für Ein- und
+  Austritte an einem Datum). Fehler stehen im Log und halten die Änderung nicht auf.
+- Wird die Nextcloud-Gruppe gelöscht, endet die Verbindung (`NextcloudGroupListener`), damit eine spätere Gruppe gleichen Namens sie nicht erbt.
+- Stellt ein Nicht-Administrator eine Sicherung wieder her, bleiben die aktuellen Verbindungen (gleiche Gruppe, gleicher Name); andere entfallen.
 
 Damit sich niemand selbst befördert, dürfen **Funktion und Konto-Verknüpfung nur ändern, wer „Rollen verwalten“
 darf**. Vereine anlegen/löschen und Rollendefinitionen ändern dürfen nur Nextcloud-Administratoren.

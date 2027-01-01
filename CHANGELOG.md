@@ -4,6 +4,20 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [1.34.0] - 2027-01-01
+
+### ✨ Neu
+- **Gruppen mit Nextcloud verbinden:** Wer „Verein verwalten“ darf, verbindet im Reiter „Gruppen“ eine Gruppe des Vereins mit einer Nextcloud-Gruppe, zum Beispiel für Decks, Teamordner oder Collectives. Mitglieder der Gruppe mit verknüpftem Konto kommen automatisch hinein und beim Verlassen wieder heraus. Von Hand hinzugefügte Personen bleiben unberührt. Möglich sind eine neue Nextcloud-Gruppe oder eine, die man in Nextcloud selbst verwaltet; Nextcloud-Administratoren können jede außer `admin` verbinden.
+
+---
+
+## [1.33.0] - 2026-12-31
+
+### ✨ Neu
+- **Nextcloud-Konto für neue Mitglieder:** Legt ein Nextcloud-Administrator im Reiter „Verein“ eine Nextcloud-Gruppe fest, bekommt jedes neu angelegte Mitglied mit E-Mail-Adresse automatisch ein Konto in dieser Gruppe und eine E-Mail zum Setzen des Passworts. Der Kontoname ist `vorname.nachname` (ist er vergeben, kommt ein zufälliges Wort dazu), oder ganz zufällig, wenn Nextcloud Kontonamen selbst erzeugen soll. Ein vorhandenes Konto mit derselben Adresse wird verknüpft, wenn die anlegende Person „Rollen verwalten“ darf. Beim CSV-Import und beim Übernehmen aus einem anderen Verein entstehen keine Konten.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

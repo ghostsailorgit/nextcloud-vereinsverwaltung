@@ -37,7 +37,8 @@ class ClubController extends Controller {
         private RoleService $roleService,
         private IUserSession $userSession,
         private BackupAccess $backupAccess,
-        ?IL10N $l10n = null
+        ?IL10N $l10n = null,
+        private ?\OCA\Verein\Service\MemberAccountService $memberAccounts = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         parent::__construct($AppName, $request);
@@ -95,6 +96,18 @@ class ClubController extends Controller {
                 'treasurer' => $this->request->getParam('treasurer'),
                 'admin' => $this->request->getParam('admin'),
             ]);
+            return new JSONResponse(['status' => 'ok', 'data' => $club]);
+        });
+    }
+
+    /**
+     * The Nextcloud group of the accounts new members get (`group`, empty = no accounts).
+     * Nextcloud administrators only: a group can carry rights.
+     */
+    public function updateAccountGroup(int $clubId): JSONResponse {
+        return $this->guard(function () use ($clubId) {
+            $group = $this->request->getParam('group');
+            $club = $this->memberAccounts->setGroup($clubId, is_string($group) ? $group : '');
             return new JSONResponse(['status' => 'ok', 'data' => $club]);
         });
     }

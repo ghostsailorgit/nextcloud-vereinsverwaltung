@@ -97,6 +97,7 @@ const ACTIONS = {
   link_withdrawn: t('verein', 'payment link withdrawn'),
   donation_discarded: t('verein', 'unpaid donation discarded'),
   links_discarded: t('verein', 'payment links discarded'),
+  account_created: t('verein', 'Nextcloud account created'),
   payment_received: t('verein', 'paid online'),
   renew: t('verein', 'renewed by the member'),
   payment_unexpected: t('verein', 'online payment not booked, the fee had changed'),
@@ -127,7 +128,7 @@ const FIELDS = {
   roleId: t('verein', 'Role'), documentsPath: t('verein', 'Team folder'), calendarGroups: t('verein', 'Calendar groups'), addressBookGroups: t('verein', 'Address book groups'), addressBookFields: t('verein', 'Address book fields'), paidDate: t('verein', 'Paid on'),
   roleMapping: t('verein', 'Automatic permissions'),
   paymentId: t('verein', 'Payment'),
-  mollieKey: t('verein', 'Mollie API key'), donationsEnabled: t('verein', 'Donations')
+  mollieKey: t('verein', 'Mollie API key'), donationsEnabled: t('verein', 'Donations'), accountGroup: t('verein', 'Group for new accounts'), ncGroup: t('verein', 'Nextcloud group')
 }
 const DATE_FIELDS = ['joinDate', 'leaveDate', 'dueDate', 'paidDate', 'birthDate', 'mandateDate']
 

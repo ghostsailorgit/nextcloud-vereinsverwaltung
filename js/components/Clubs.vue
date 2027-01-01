@@ -259,6 +259,20 @@
       </form>
     </div>
 
+    <div v-if="club && (isAdmin || (canManage && club.accountGroup))" class="card">
+      <h3>{{ t('verein', 'Nextcloud accounts for new members') }}</h3>
+      <p class="hint">
+        {{ t('verein', 'Members added one by one automatically get a Nextcloud account in this group and an email to set their password. Importing members creates no accounts. Empty = no accounts.') }}
+      </p>
+      <form v-if="isAdmin" class="grid" @submit.prevent="saveAccountGroup">
+        <NcTextField :model-value="accountGroup" @update:model-value="accountGroup = $event" :label="t('verein', 'Nextcloud group for new accounts')" :placeholder="t('verein', 'e.g. members')" maxlength="64" />
+        <div class="actions">
+          <NcButton type="submit" variant="primary" :disabled="busy">{{ t('verein', 'Save') }}</NcButton>
+        </div>
+      </form>
+      <p v-else>{{ t('verein', 'Group: {name}. Only a Nextcloud administrator can change this.', { name: club.accountGroup }) }}</p>
+    </div>
+
     <Backups v-if="backupAccess" />
 
     <!-- Nextcloud administrators: add / remove clubs -->
@@ -306,6 +320,7 @@ export default {
   setup() {
     const busy = ref(false)
     const newClubName = ref('')
+    const accountGroup = ref('')
     const accountForm = reactive(emptyAccount())
     const form = reactive({ name: '', street: '', postalCode: '', city: '', documentsPath: '', calendarGroups: '', addressBookGroups: '', addressBookAddress: false, addressBookBirthDate: false, addressBookPhoto: false, donationsEnabled: false, mailSenderName: '', mailReplyTo: '', mailLogoUrl: '', welcomeSubject: '', welcomeBody: '', offices: '' })
 
@@ -361,7 +376,7 @@ export default {
         addressBookPhoto: (c?.addressBookFields || []).includes('photo')
       })
     }
-    watch(club, () => { fillForm(); fillMapping() }, { immediate: true })
+    watch(club, () => { fillForm(); fillMapping(); accountGroup.value = club.value?.accountGroup || '' }, { immediate: true })
 
     const run = async (action, okMessage) => {
       busy.value = true
@@ -392,6 +407,11 @@ export default {
       })
       await loadClubs()
     }, t('verein', 'Automatic permissions saved'))
+
+    const saveAccountGroup = () => run(async () => {
+      await api.put(`clubs/${club.value.id}/account-group`, { group: accountGroup.value })
+      await loadClubs()
+    }, t('verein', 'Group for new accounts saved'))
 
     const createClub = async () => {
       let createdId = null
@@ -497,7 +517,7 @@ export default {
       formatMoney, hasAgeTiers, ageTierSummary, ageCutoffLabel, intervalLabel, intervalChoices: intervalOptions(),
       rateForm, saveRate, editRate, removeRate, resetRateForm,
       busy, club, isAdmin, backupAccess, canManage, canManageRoles, roleOptions, mapping, mappingRows, saveMapping, form, accountForm, newClubName,
-      saveClub, createClub, deleteClub, saveAccount, editAccount, removeAccount, resetAccountForm
+      accountGroup, saveAccountGroup, saveClub, createClub, deleteClub, saveAccount, editAccount, removeAccount, resetAccountForm
     }
   }
 }

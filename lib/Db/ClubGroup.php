@@ -19,6 +19,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setDescription(?string $description)
  * @method ?int getFeeRateId()
  * @method void setFeeRateId(?int $feeRateId)
+ * @method ?string getNcGroup()
+ * @method void setNcGroup(?string $ncGroup)
  * @method ?string getCreatedAt()
  * @method void setCreatedAt(?string $createdAt)
  */
@@ -28,6 +30,8 @@ class ClubGroup extends Entity implements JsonSerializable {
     protected ?string $description = null;
     // fee category the members of the group pay in addition to their own; null = none
     protected ?int $feeRateId = null;
+    // connected Nextcloud group (NextcloudGroupService), null = none
+    protected ?string $ncGroup = null;
     protected ?string $createdAt = null;
 
     public function __construct() {
@@ -42,6 +46,7 @@ class ClubGroup extends Entity implements JsonSerializable {
             'name' => $this->name,
             'description' => $this->description,
             'feeRateId' => $this->feeRateId,
+            'ncGroup' => $this->ncGroup,
         ];
     }
 }

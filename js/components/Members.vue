@@ -134,6 +134,7 @@
           maxlength="50"
         />
 
+        <small v-if="!editingId && currentClub?.accountGroup" class="hint">{{ t('verein', 'With an email address, the member gets a Nextcloud account and an email to set a password.') }}</small>
         <label v-if="!editingId && canSendWelcome && formData.email" class="welcome-check">
           <input v-model="sendWelcomeOnCreate" type="checkbox" />
           <span>{{ t('verein', 'Send membership confirmation by email') }}</span>
@@ -624,7 +625,7 @@ import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { api } from '../api'
 import { confirmAction } from '../confirm'
 import { matchesMemberSearch } from '../memberSearch'
-import { showSuccess, showError, getFilePickerBuilder } from '@nextcloud/dialogs'
+import { showSuccess, showError, showWarning, getFilePickerBuilder } from '@nextcloud/dialogs'
 import { extractErrorMessage } from '../errorMessage'
 import { t, n, getLanguage } from '@nextcloud/l10n'
 import { formatMoney, formatDate } from '../format'
@@ -1153,6 +1154,8 @@ export default {
           alertErrors.value = response.data.errors || []
         } else {
           showSuccess(editingId.value ? t('verein', 'Member updated') : t('verein', 'Member added'))
+          const account = response.data.account
+          if (account) (account.type === 'success' ? showSuccess : showWarning)(account.message, { timeout: 15000 })
           // a department head's first group was already set when the member was created
           const more = scoped.value ? newMemberGroups.value.slice(1) : newMemberGroups.value
           if (!editingId.value && more.length) await addToGroups(response.data.data.id, formData.joinDate, more)
@@ -1337,6 +1340,7 @@ export default {
       category,
       categories,
       searchQuery,
+      currentClub,
       canSendWelcome,
       sendWelcomeOnCreate,
       sendWelcome,

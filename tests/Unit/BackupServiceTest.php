@@ -108,7 +108,7 @@ class BackupServiceTest extends TestCase {
             }
         }
         $this->assertNotEmpty($created);
-        $this->assertEqualsCanonicalizing(array_unique($created), BackupService::TABLES, 'add new tables to BackupService::TABLES');
+        $this->assertEqualsCanonicalizing(array_unique($created), [...BackupService::TABLES, ...BackupService::LIVE_TABLES], 'add new tables to BackupService::TABLES');
     }
 
     private function backupFile(array $overrides = [], ?array $tables = null): string {
@@ -176,6 +176,23 @@ class BackupServiceTest extends TestCase {
         }
         $this->assertArrayHasKey('verein_members', $result['tables']);
         $this->assertCount(count(BackupService::TABLES) - count(BackupService::ADMIN_ONLY_TABLES), $result['tables']);
+    }
+
+    public function testARestoreByANonAdminKeepsTheGroupOfNewAccounts(): void {
+        $this->assertSame(
+            [['account_group' => 'members', 'id' => 1, 'name' => 'A'], ['account_group' => null, 'id' => 2, 'name' => 'B']],
+            BackupService::keepAccountGroups([['id' => 1, 'name' => 'A', 'account_group' => 'board'], ['id' => 2, 'name' => 'B', 'account_group' => 'board']], [['id' => '1', 'account_group' => 'members']])
+        );
+    }
+
+    public function testARestoreByANonAdminKeepsTheConnectedNextcloudGroups(): void {
+        $current = [['id' => '1', 'club_id' => '1', 'name' => 'Jugend', 'nc_group' => 'youth'], ['id' => '2', 'club_id' => '1', 'name' => 'Vorstand', 'nc_group' => 'board']];
+        $restored = BackupService::keepNextcloudGroups([
+            ['id' => 1, 'club_id' => 1, 'name' => 'Jugend', 'nc_group' => 'board'],
+            ['id' => 2, 'club_id' => 1, 'name' => 'Jugend 2', 'nc_group' => 'board'],
+            ['id' => 3, 'club_id' => 1, 'name' => 'Neu', 'nc_group' => 'board'],
+        ], $current);
+        $this->assertSame(['youth', null, null], array_column($restored, 'nc_group'), 'another group under an old id must not inherit its access');
     }
 
     public function testTheSummaryShowsWhichTablesANonAdminRestoreKeeps(): void {

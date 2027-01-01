@@ -28,7 +28,8 @@ class ClubGroupController extends Controller {
         private RoleService $roles,
         private IUserSession $userSession,
         private ?\OCA\Verein\Service\MemberScope $scope = null,
-        private ?\OCP\IL10N $l = null
+        private ?\OCP\IL10N $l = null,
+        private ?\OCA\Verein\Service\NextcloudGroupService $nextcloud = null
     ) {
         parent::__construct($AppName, $request);
     }
@@ -82,7 +83,10 @@ class ClubGroupController extends Controller {
     #[RequirePermission('verein.member.view')]
     public function index(): JSONResponse {
         return $this->respond(function () {
-            $list = $this->groups->list($this->clubId());
+            $list = array_map(
+                fn (array $g) => $g + ['ncGroupName' => $g['ncGroup'] === null ? null : ($this->nextcloud?->displayName($g['ncGroup']) ?? $g['ncGroup'])],
+                $this->groups->list($this->clubId())
+            );
             $groups = $this->scope?->groups($this->clubId(), 'verein.member.view');
             return $groups === null ? $list : array_values(array_filter($list, fn (array $g) => in_array((int)$g['id'], $groups, true)));
         });
@@ -119,6 +123,36 @@ class ClubGroupController extends Controller {
             $this->scope?->requireWholeClub($this->clubId());
             $this->groups->delete($this->clubId(), $id);
             return null;
+        });
+    }
+
+    /**
+     * The Nextcloud groups the user may connect to a group of the club (`search` filters for Nextcloud administrators).
+     *
+     * @NoAdminRequired
+     * @NoCSRFRequired
+     */
+    #[RequirePermission('verein.club.manage')]
+    public function nextcloudGroups(): JSONResponse {
+        return $this->respond(function () {
+            $uid = $this->userSession->getUser()?->getUID() ?? '';
+            return $this->nextcloud->options((string)$this->request->getParam('search', ''), $uid, $this->roles->isNextcloudAdmin($uid));
+        });
+    }
+
+    /**
+     * Connects the group to a Nextcloud group (`ncGroup`, empty = disconnect) or to a new one (`create`).
+     *
+     * @NoAdminRequired
+     */
+    #[RequirePermission('verein.club.manage')]
+    public function connect(int $id): JSONResponse {
+        return $this->respond(function () use ($id) {
+            if (filter_var($this->request->getParam('create'), FILTER_VALIDATE_BOOL)) {
+                return $this->nextcloud->connectNew($this->clubId(), $id);
+            }
+            $uid = $this->userSession->getUser()?->getUID() ?? '';
+            return $this->nextcloud->connect($this->clubId(), $id, trim((string)$this->request->getParam('ncGroup', '')), $uid, $this->roles->isNextcloudAdmin($uid));
         });
     }
 

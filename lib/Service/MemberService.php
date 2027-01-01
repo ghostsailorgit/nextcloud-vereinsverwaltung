@@ -278,6 +278,19 @@ class MemberService {
         });
     }
 
+    /** Links the account to the person; the caller has checked that the user may (see MemberAccountService). */
+    public function linkAccount(int $clubId, int $id, string $userId): Member {
+        return $this->atomically(function () use ($clubId, $id, $userId): Member {
+            $member = $this->lockAndCheck($clubId, $id, null);
+            $before = $member->jsonSerialize();
+            $this->applyUserLink($member, ['userId' => $userId]);
+            $member->setUpdatedAt(date('Y-m-d H:i:s'));
+            $this->mapper->update($member);
+            $this->logMemberChange($clubId, $member, $before);
+            return $member;
+        });
+    }
+
     /**
      * Locks the person and the membership until the transaction ends, reads them and compares the revision the
      * client expects, so nothing can change between the check and the write.

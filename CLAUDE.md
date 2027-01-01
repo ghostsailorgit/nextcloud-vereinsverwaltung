@@ -58,7 +58,7 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
   accepts them (member create/update, import) by `['editable']`. A new place that reads or writes values must do the same.
 
 - **Groups (`verein_groups`, `verein_group_members`, `ClubGroupService`)** inside a club, e.g. training groups: one row per stay, so joining again keeps the
-  history. Reading needs `verein.member.view`, changes `verein.member.manage`. Not Nextcloud groups: most members have no account.
+  history. `nc_group` connects one to a Nextcloud group (`NextcloudGroupService`, one way; club managers only connect a new group or one they are group admin of, never `admin`; only people in `verein_nc_access` are ever removed; kept when a non-admin restores a backup). Reading needs `verein.member.view`, changes `verein.member.manage`. Not Nextcloud groups: most members have no account.
   `fee_rate_id` (only with `verein.club.manage`, never the default category): members at the end of the billing period pay it on top of their own fee; such fees have `verein_fees.group_id` and are idempotent per member, group and months on their own.
   A stay can carry its own `fee_rate_id` (same permission, never the default) that replaces the group's for that member, also in a group without one.
 
@@ -92,6 +92,8 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
    them read-only (`lockedFields` in the member JSON). `searchUsers` names the linked person only for members of this club.
    Member writes (`MemberService::update()`/`setLeaveDate()`) lock person + membership and compare the client's revision
    (`Member::revision()`, If-Match → 412) in one transaction (#68); a new write path for member data should do the same.
+   `verein_clubs.account_group` (the Nextcloud group of the accounts new members get, `MemberAccountService`) is Nextcloud-admin only, never
+   `admin`, and kept when a non-admin restores a backup: a group can carry rights. An existing account is only linked with `verein.role.manage`.
 4. **Automatic rights** (`RoleService::derivedRoles()`): explicit assignments + roles mapped from the linked
    person's *active* memberships (not left by today - `Membership::hasLeftBy()`, the leave day itself still counts - not
    deceased, not deactivated). A leave date in the future ends rights only after that day; `Member::isFormer($today)` likewise. Deactivating a membership
@@ -166,7 +168,7 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
 
 14. **Portable by design:** the app must drop into any Nextcloud instance without host-specific setup. Use only public `OCP`
     APIs, no shell tools (`mysqldump`, cron on the host), no hard-coded hosts/paths/groups, work on every database Nextcloud
-    supports, ship background jobs via `appinfo/info.xml`. New tables go into `BackupService::TABLES` (a test checks it).
+    supports, ship background jobs via `appinfo/info.xml`. New tables go into `BackupService::TABLES` (a test checks it; `LIVE_TABLES` only for what describes the running Nextcloud, not the club).
     Backups: `BackupService` (gzip JSON in the app data folder), `DailyBackupJob`, retention 30 days but the newest 7 always kept.
     Restore: `occ verein:backup:restore` or the UI (`BackupController`: Nextcloud admins, or `verein.backup.restore` together with
     `verein.role.manage` (a backup sets account links, positions and the role mapping, so it can grant rights) only while there is exactly

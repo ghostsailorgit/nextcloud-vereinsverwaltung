@@ -30,6 +30,13 @@ class ClubGroupMapper extends QBMapper {
         return $this->findEntities($qb);
     }
 
+    /** @return ClubGroup[] groups of any club that are connected to a Nextcloud group */
+    public function findConnected(): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('*')->from($this->getTableName())->where($qb->expr()->isNotNull('nc_group'));
+        return $this->findEntities($qb);
+    }
+
     public function deleteByClub(int $clubId): void {
         $qb = $this->db->getQueryBuilder();
         $qb->delete($this->getTableName())
