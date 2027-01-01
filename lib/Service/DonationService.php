@@ -85,14 +85,19 @@ class DonationService {
 
     /** Asks Mollie about the donations not paid yet, of one member or of everybody (background job). */
     public function reconcile(?int $memberId = null): void {
-        foreach ($this->donations->findOpen($memberId) as $donation) {
+        $open = $this->donations->findOpen($memberId);
+        // an outage ends the run: in a fixed order one donation Mollie always fails on would keep the others waiting
+        shuffle($open);
+        foreach ($open as $donation) {
             try {
                 $key = $this->keys->keyFor($donation->getClubId());
                 if ($key !== null) {
                     $this->check($donation, $key);
                 }
-            } catch (DependencyMissingException|ValidationException) {
-                // logged by the client; asked again next time
+            } catch (DependencyMissingException) {
+                return; // logged by the client; asked again next time
+            } catch (ValidationException) {
+                // this club's key is rejected, logged by the client
             } catch (\Throwable $e) {
                 $this->logger->warning('Donation {id} could not be checked: {error}', ['app' => 'verein', 'id' => $donation->getId(), 'error' => get_class($e)]);
             }

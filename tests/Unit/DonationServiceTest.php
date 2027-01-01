@@ -27,6 +27,7 @@ class DonationServiceTest extends TestCase {
     private array $answer;
     private ?array $sent = null;
     private bool $down = false;
+    private int $requests = 0;
     private bool $rejected = false;
     private ?string $key = 'test_key';
     /** @var array<int, array> */
@@ -67,6 +68,7 @@ class DonationServiceTest extends TestCase {
         $client = $this->createMock(MollieClient::class);
         $client->method('unavailable')->willReturn(new DependencyMissingException('down'));
         $client->method('request')->willReturnCallback(function (string $key, string $method, string $path, ?array $body = null): array {
+            $this->requests++;
             if ($this->down) {
                 throw new DependencyMissingException('down');
             }
@@ -162,6 +164,20 @@ class DonationServiceTest extends TestCase {
         $this->service->reconcile();
         $this->assertCount(1, $this->rows);
         $this->assertNull($this->rows[1]->getPaidAt());
+    }
+
+    public function testAnOutageStopsTheCheckButARejectedKeyDoesNot(): void {
+        foreach ([1, 2, 3] as $ignored) {
+            $this->service->start(1, 5, 25.0, 'https://cloud.example.org/');
+        }
+        $this->requests = 0;
+        $this->down = true;
+        $this->service->reconcile();
+        $this->assertSame(1, $this->requests, 'every further request would wait for the timeout, too');
+
+        [$this->down, $this->rejected, $this->requests] = [false, true, 0];
+        $this->service->reconcile();
+        $this->assertSame(3, $this->requests, 'the key of one club says nothing about the others');
     }
 
     /** Otherwise neither the key could be replaced nor the club be deleted, ever. */

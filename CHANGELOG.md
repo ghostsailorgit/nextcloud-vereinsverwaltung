@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Online-Spenden:** Ist Mollie nicht erreichbar, fragt der Hintergrundjob nicht mehr jede offene Spende einzeln an, sondern versucht es beim nächsten Lauf wieder. Bisher konnte er dadurch lange hängen.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu
