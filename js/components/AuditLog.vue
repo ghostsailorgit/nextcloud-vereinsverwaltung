@@ -93,6 +93,8 @@ const ACTIONS = {
   dunning: t('verein', 'reminder sent'),
   dunning_email: t('verein', 'reminders sent by email'),
   sepa_notice: t('verein', 'advance notice of the direct debit sent'),
+  collection_paid: t('verein', 'SEPA collection marked as paid'),
+  collection_reopened: t('verein', 'SEPA collection closed, unpaid again'),
   payment_link: t('verein', 'payment links sent by email'),
   link_withdrawn: t('verein', 'payment link withdrawn'),
   donation_discarded: t('verein', 'unpaid donation discarded'),
@@ -241,7 +243,7 @@ export default {
         if (c.withoutEmail) parts.push(n('verein', '%n without an email address', '%n without an email address', c.withoutEmail))
         return [{ text: parts.join(', ') }]
       }
-      if (e.action === 'mark_paid' || e.action === 'flag_overdue' || e.action === 'cancel_open') {
+      if (['mark_paid', 'flag_overdue', 'cancel_open', 'collection_paid', 'collection_reopened'].includes(e.action)) {
         return [{ text: n('verein', '%n fee', '%n fees', c.count) }]
       }
       const safe = safeFields.value[e.entityType] // undefined = type is not redacted at all

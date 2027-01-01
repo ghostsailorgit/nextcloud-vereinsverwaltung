@@ -793,6 +793,32 @@ class SepaServiceTest extends TestCase {
         $this->assertSame(2, $service->closeCollection(self::CLUB, 5, true));
     }
 
+    /** @dataProvider closings */
+    public function testClosingACollectionIsLogged(bool $paid, int $changed, array $expected): void {
+        $logged = [];
+        $audit = $this->createMock(\OCA\Verein\Service\AuditLogService::class);
+        $audit->method('record')->willReturnCallback(function (...$a) use (&$logged): void {
+            $logged[] = $a;
+        });
+        $runs = $this->createMock(\OCA\Verein\Db\SepaRunMapper::class);
+        $runs->method('findInClub')->willReturn($this->sepaRun(5, [10, 11]));
+        $runs->method('findNewerInClub')->willReturn([]);
+        $this->fees->method('markPaidInClub')->willReturn($changed);
+        $this->fees->method('moveStatusInClub')->willReturn($changed);
+
+        (new SepaService($this->fees, $this->members, $this->clubs, $this->clubService, runs: $runs, auditLog: $audit))->closeCollection(self::CLUB, 5, $paid);
+
+        $this->assertSame($expected, $logged);
+    }
+
+    public static function closings(): array {
+        return [
+            'paid' => [true, 2, [[self::CLUB, 'fee', 0, 'collection_paid', ['count' => 2]]]],
+            'open again' => [false, 1, [[self::CLUB, 'fee', 0, 'collection_reopened', ['count' => 1]]]],
+            'nothing left to change' => [true, 0, []],
+        ];
+    }
+
     public function testCollectionOfAnotherClubIsNotFound(): void {
         [$service, $runs] = $this->collectingService();
         $runs->method('findInClub')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException(''));

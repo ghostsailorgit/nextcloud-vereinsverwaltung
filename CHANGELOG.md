@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Änderungsprotokoll:** Einen SEPA-Einzug als bezahlt zu markieren oder seine Beiträge wieder zu öffnen steht jetzt im Protokoll.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

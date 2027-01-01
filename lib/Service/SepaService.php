@@ -43,7 +43,8 @@ class SepaService {
         private ?ClubGroupMapper $groups = null,
         private ?\OCP\IDBConnection $db = null,
         private ?\OCA\Verein\Db\SepaRunMapper $runs = null,
-        private ?\OCA\Verein\Db\PaymentLinkMapper $paymentLinks = null
+        private ?\OCA\Verein\Db\PaymentLinkMapper $paymentLinks = null,
+        private ?AuditLogService $auditLog = null
     ) {
         $this->l = $l10n ?? new SourceL10n();
         $this->doc = $documentL10n?->get() ?? $this->l;
@@ -231,9 +232,13 @@ class SepaService {
         if ($ids === []) {
             return 0;
         }
-        return $paid
+        $changed = $paid
             ? $this->feeMapper->markPaidInClub($clubId, $ids, Clock::nowOf($this->clock)->format('Y-m-d H:i:s'), ['collecting'])
             : $this->feeMapper->moveStatusInClub($clubId, $ids, ['collecting'], 'open', date('Y-m-d H:i:s'));
+        if ($changed > 0) {
+            $this->auditLog?->record($clubId, 'fee', 0, $paid ? 'collection_paid' : 'collection_reopened', ['count' => $changed]);
+        }
+        return $changed;
     }
 
     /** Unique per file: banks reject a message id they have already seen. */
