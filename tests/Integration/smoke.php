@@ -95,6 +95,11 @@ if ($mode === 'run') {
     $former = $members->create($clubId, ['name' => 'CI Ehemalig', 'firstName' => 'Ella', 'joinDate' => '2000-01-01', 'leaveDate' => '2020-12-31', 'email' => 'ella@example.org']);
     $all = $members->findAll($clubId);
     check(count($all) === 6, 'six members in the club (got ' . count($all) . ')');
+    $found = $members->search($clubId, 'CI Sp');
+    check(count($found) === 1 && $found[0]->getMembership()->getClubId() === $clubId && $members->search($other->getId(), 'CI Sp') === [], 'search finds a member only in their club');
+    $elsewhere = fn (int $into, array $clubs, array $also = []) => array_map(fn ($m) => $m->getId(), $members->lookupInOtherClubs($into, 'CI Sp', $clubs, $also));
+    check($elsewhere($other->getId(), [$clubId]) === [$late->getId()] && $elsewhere($other->getId(), [], [$late->getId()]) === [$late->getId()]
+        && $elsewhere($clubId, [$clubId, $other->getId()]) === [], 'persons of other clubs are found, except those already in this one');
     $byName = [];
     foreach ($all as $m) {
         $byName[$m->getName()] = $m;

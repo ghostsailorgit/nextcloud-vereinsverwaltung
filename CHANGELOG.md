@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Vereine mit mehr als 1.000 Mitgliedern:** Jedes Laden der Mitgliederliste schrieb einen Fehler ins Nextcloud-Protokoll, und die Abfrage hätte auf manchen Datenbanken an einer Obergrenze scheitern können. Mitglieder werden jetzt direkt über den Verein abgefragt.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

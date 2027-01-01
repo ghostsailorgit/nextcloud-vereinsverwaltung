@@ -488,6 +488,7 @@ Das Repository ist öffentlich. Keine echten Mitgliederdaten, Domains, Servernam
 ## Sicherheit
 - Rechte je Endpunkt (`#[RequirePermission]`), Mandantentrennung über `clubId` (jede ID-Abfrage prüft die Vereinszugehörigkeit).
 - Schreibende Endpunkte behalten den CSRF-Schutz von Nextcloud; nur lesende Endpunkte und Downloads dürfen `@NoCSRFRequired` tragen (Test).
+- Listen von IDs in einer Abfrage höchstens 1.000 auf einmal (sonst meldet Nextcloud einen Fehler, und Datenbanken haben Obergrenzen): `MemberMapper` verbindet stattdessen mit `verein_memberships`, sonst `array_chunk()`.
 - SQL nur über Query-Builder mit Parametern, SEPA-XML mit Escaping, CSV-Export gegen Formelinjektion geschützt.
 - Personen sind vereinsübergreifend geteilt. Seit 1.23.0 ändert IBAN/BIC, E-Mail und „verstorben“ nur, wer die Person in allen ihren Vereinen verwalten darf, und ein Konto verknüpft nur, wer überall Rollen verwalten darf (siehe „Rechte“). Name und Anschrift bleiben für jeden Verein der Person änderbar.
 - Kontosuche: Der Rollen-Reiter sucht Konten über Nextclouds Teilen-Suche und hält sich damit an deren Einschränkungen (nur eigene Gruppen, keine Aufzählung). Die Kontosuche im Mitgliederformular nennt die verknüpfte Person nur, wenn sie im eigenen Verein ist.

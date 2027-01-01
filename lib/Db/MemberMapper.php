@@ -76,11 +76,7 @@ class MemberMapper extends QBMapper {
      * @return Member[]
      */
     public function findByClub(int $clubId): array {
-        $memberships = [];
-        foreach ($this->membershipMapper->findByClub($clubId) as $membership) {
-            $memberships[$membership->getMemberId()] = $membership;
-        }
-        return $this->loadWithMemberships($memberships);
+        return $this->withMemberships($this->findEntities($this->clubQuery($clubId)), $clubId);
     }
 
     /**
@@ -101,26 +97,10 @@ class MemberMapper extends QBMapper {
      * @return Member[]
      */
     public function searchInClub(string $query, int $clubId, int $limit = 50): array {
-        $memberships = [];
-        foreach ($this->membershipMapper->findByClub($clubId) as $membership) {
-            $memberships[$membership->getMemberId()] = $membership;
-        }
-        if ($memberships === []) {
-            return [];
-        }
-
-        $qb = $this->db->getQueryBuilder();
-        $qb->select('*')
-            ->from($this->getTableName())
-            ->where($qb->expr()->in('id', $qb->createNamedParameter(array_keys($memberships), IQueryBuilder::PARAM_INT_ARRAY)))
-            ->andWhere($this->searchCondition($qb, $query))
+        $qb = $this->clubQuery($clubId);
+        $qb->andWhere($this->searchCondition($qb, $query, 'm.'))
             ->setMaxResults($limit);
-
-        $members = $this->findEntities($qb);
-        foreach ($members as $member) {
-            $member->setMembership($memberships[$member->getId()]);
-        }
-        return $members;
+        return $this->withMemberships($this->findEntities($qb), $clubId);
     }
 
     /**
@@ -143,23 +123,20 @@ class MemberMapper extends QBMapper {
         if ($clubIds !== []) {
             $reach[] = $qb->expr()->in('ms.club_id', $qb->createNamedParameter($clubIds, IQueryBuilder::PARAM_INT_ARRAY));
         }
-        if ($alsoMemberIds !== []) {
-            $reach[] = $qb->expr()->in('m.id', $qb->createNamedParameter($alsoMemberIds, IQueryBuilder::PARAM_INT_ARRAY));
+        foreach (array_chunk($alsoMemberIds, 1000) as $ids) {
+            $reach[] = $qb->expr()->in('m.id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY));
         }
         $qb->selectDistinct('m.*')
             ->from($this->getTableName(), 'm')
             ->innerJoin('m', 'verein_memberships', 'ms', $qb->expr()->eq('ms.member_id', 'm.id'))
+            ->leftJoin('m', 'verein_memberships', 'here', $qb->expr()->andX(
+                $qb->expr()->eq('here.member_id', 'm.id'),
+                $qb->expr()->eq('here.club_id', $qb->createNamedParameter($excludeClubId, IQueryBuilder::PARAM_INT))
+            ))
             ->where($qb->expr()->orX(...$reach))
+            ->andWhere($qb->expr()->isNull('here.id'))
             ->andWhere($this->searchCondition($qb, $query, 'm.'))
             ->setMaxResults($limit);
-
-        $alreadyIn = array_map(
-            static fn (Membership $m) => $m->getMemberId(),
-            $this->membershipMapper->findByClub($excludeClubId)
-        );
-        if ($alreadyIn !== []) {
-            $qb->andWhere($qb->expr()->notIn('m.id', $qb->createNamedParameter($alreadyIn, IQueryBuilder::PARAM_INT_ARRAY)));
-        }
 
         return $this->findEntities($qb);
     }
@@ -178,24 +155,35 @@ class MemberMapper extends QBMapper {
         return $qb->expr()->orX(...$conditions);
     }
 
-    /**
-     * @param array<int, Membership> $memberships keyed by member id
-     * @return Member[]
-     */
-    private function loadWithMemberships(array $memberships): array {
-        if ($memberships === []) {
-            return [];
-        }
+    /** The persons of a club, as 'm' */
+    private function clubQuery(int $clubId): IQueryBuilder {
         $qb = $this->db->getQueryBuilder();
-        $qb->select('*')
-            ->from($this->getTableName())
-            ->where($qb->expr()->in('id', $qb->createNamedParameter(array_keys($memberships), IQueryBuilder::PARAM_INT_ARRAY)));
-        $members = $this->findEntities($qb);
-        foreach ($members as $member) {
-            $member->setMembership($memberships[$member->getId()]);
-        }
-        return $members;
+        return $qb->select('m.*')
+            ->from($this->getTableName(), 'm')
+            ->innerJoin('m', 'verein_memberships', 'ms', $qb->expr()->eq('ms.member_id', 'm.id'))
+            ->where($qb->expr()->eq('ms.club_id', $qb->createNamedParameter($clubId, IQueryBuilder::PARAM_INT)))
+            ->orderBy('m.id');
     }
+
+    /**
+     * @param Member[] $members
+     * @return Member[] without those who left the club since they were read
+     */
+    private function withMemberships(array $members, int $clubId): array {
+        $memberships = [];
+        foreach ($this->membershipMapper->findByClub($clubId) as $membership) {
+            $memberships[$membership->getMemberId()] = $membership;
+        }
+        $result = [];
+        foreach ($members as $member) {
+            if (isset($memberships[$member->getId()])) {
+                $member->setMembership($memberships[$member->getId()]);
+                $result[] = $member;
+            }
+        }
+        return $result;
+    }
+
     /** Locks the person row until the transaction ends (see MembershipMapper::lockForUpdate()). */
     public function lockForUpdate(int $id): void {
         $qb = $this->db->getQueryBuilder();
