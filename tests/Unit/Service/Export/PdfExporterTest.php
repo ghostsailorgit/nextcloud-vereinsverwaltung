@@ -8,6 +8,7 @@
 namespace OCA\Verein\Tests\Unit\Service\Export;
 
 use PHPUnit\Framework\TestCase;
+use OCA\Verein\Db\Fee;
 use OCA\Verein\Service\Export\PdfExporter;
 
 class PdfExporterTest extends TestCase {
@@ -16,6 +17,16 @@ class PdfExporterTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->pdfExporter = new PdfExporter();
+    }
+
+    private static function fee(int $id, float $amount, string $status): Fee {
+        $fee = new Fee();
+        $fee->setId($id);
+        $fee->setMemberId($id);
+        $fee->setAmount($amount);
+        $fee->setStatus($status);
+        $fee->setDueDate('2024-01-31');
+        return $fee;
     }
 
     /**
@@ -53,19 +64,9 @@ class PdfExporterTest extends TestCase {
      * Test fees PDF export produces valid PDF binary
      */
     public function testExportFeesAsPdf(): void {
-        $fees = [
-            [
-                'id' => 1,
-                'member_id' => 1,
-                'member_name' => 'Max Mustermann',
-                'amount' => '25.50',
-                'period' => '2024-01',
-                'status' => 'paid',
-                'created_at' => new \DateTime('2024-01-15'),
-            ],
-        ];
+        $fees = [self::fee(1, 25.50, 'paid')];
 
-        $result = $this->pdfExporter->exportFees($fees);
+        $result = $this->pdfExporter->exportFees($fees, [1 => 'Max Mustermann']);
 
         // Check result structure
         $this->assertArrayHasKey('content', $result);
@@ -154,19 +155,9 @@ class PdfExporterTest extends TestCase {
      * Test fees PDF contains expected structure
      */
     public function testFeesPdfContainsStructure(): void {
-        $fees = [
-            [
-                'id' => 1,
-                'member_id' => 1,
-                'member_name' => 'Max Mustermann',
-                'amount' => '25.50',
-                'period' => '2024-01',
-                'status' => 'paid',
-                'created_at' => '2024-01-15',
-            ],
-        ];
+        $fees = [self::fee(1, 25.50, 'paid')];
 
-        $result = $this->pdfExporter->exportFees($fees);
+        $result = $this->pdfExporter->exportFees($fees, [1 => 'Max Mustermann']);
 
         // PDF content should have structure markers
         $this->assertNotEmpty($result['content']);
@@ -189,7 +180,7 @@ class PdfExporterTest extends TestCase {
      * Test empty fees list produces valid PDF
      */
     public function testEmptyFeesPdfIsValid(): void {
-        $result = $this->pdfExporter->exportFees([]);
+        $result = $this->pdfExporter->exportFees([], []);
 
         // Should still produce valid PDF
         $this->assertNotEmpty($result['content']);
@@ -226,19 +217,9 @@ class PdfExporterTest extends TestCase {
      * Test fee filename has timestamp
      */
     public function testFeeFilenameHasTimestamp(): void {
-        $fees = [
-            [
-                'id' => 1,
-                'member_id' => 1,
-                'member_name' => 'Test User',
-                'amount' => '25.50',
-                'period' => '2024-01',
-                'status' => 'paid',
-                'created_at' => '2024-01-15',
-            ],
-        ];
+        $fees = [self::fee(1, 25.50, 'paid')];
 
-        $result = $this->pdfExporter->exportFees($fees);
+        $result = $this->pdfExporter->exportFees($fees, [1 => 'Max Mustermann']);
 
         // Filename should match pattern: fees_YYYY-MM-DD_HHmmss.pdf
         $this->assertMatchesRegularExpression(
@@ -294,28 +275,9 @@ class PdfExporterTest extends TestCase {
      * Test amount formatting in fees PDF
      */
     public function testAmountFormattingInFeesPdf(): void {
-        $fees = [
-            [
-                'id' => 1,
-                'member_id' => 1,
-                'member_name' => 'Max Mustermann',
-                'amount' => 25.50,
-                'period' => '2024-01',
-                'status' => 'paid',
-                'created_at' => '2024-01-15',
-            ],
-            [
-                'id' => 2,
-                'member_id' => 2,
-                'member_name' => 'Anna Schmidt',
-                'amount' => 100,
-                'period' => '2024-01',
-                'status' => 'pending',
-                'created_at' => '2024-01-16',
-            ],
-        ];
+        $fees = [self::fee(1, 25.50, 'paid'), self::fee(2, 100, 'pending')];
 
-        $result = $this->pdfExporter->exportFees($fees);
+        $result = $this->pdfExporter->exportFees($fees, [1 => 'Max Mustermann']);
 
         // Should handle numeric amounts correctly
         $this->assertNotEmpty($result['content']);

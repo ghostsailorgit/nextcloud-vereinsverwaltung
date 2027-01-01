@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Verein\Tests\Unit;
 
+use OCA\Verein\Db\Fee;
 use OCA\Verein\Service\Export\PdfExporter;
 use OCA\Verein\Service\Export\TcpdfLoader;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,25 @@ class PdfExporterTest extends TestCase {
         return array_map(fn (int $i) => ['id' => $i, 'name' => self::LONG_NAME, 'firstName' => 'Kim', 'city' => 'Musterstadt'], range(1, 45));
     }
 
+    private static function fee(int $memberId): Fee {
+        $fee = new Fee();
+        $fee->setId($memberId);
+        $fee->setMemberId($memberId);
+        $fee->setAmount(12.5);
+        $fee->setDueDate('2027-01-31');
+        return $fee;
+    }
+
+    public function testTheFeeListNamesTheMembers(): void {
+        $removed = self::fee(8);
+        $removed->setMemberName('Erika Muster');
+
+        $texts = array_column($this->drawnTexts((new PdfExporter())->exportFees([self::fee(7), $removed], [7 => 'Kim Muster'])['content']), 0);
+
+        $this->assertContains('Kim Muster', $texts);
+        $this->assertContains('Erika Muster', $texts);
+    }
+
     public function testSqueezedTextIsVisibleInEveryRow(): void {
         $texts = $this->drawnTexts((new PdfExporter())->exportMembers($this->members())['content']);
 
@@ -67,7 +87,7 @@ class PdfExporterTest extends TestCase {
     public function testThePageNumberIsFilledInAndTheOnlyOne(): void {
         foreach ([
             (new PdfExporter())->exportMembers($this->members()),
-            (new PdfExporter())->exportFees(array_map(fn (int $i) => ['id' => $i, 'memberId' => $i, 'amount' => 12.5, 'status' => 'open'], range(1, 45))),
+            (new PdfExporter())->exportFees(array_map(self::fee(...), range(1, 45)), []),
         ] as $file) {
             $texts = array_column($this->drawnTexts($file['content']), 0);
 

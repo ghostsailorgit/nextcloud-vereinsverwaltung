@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Export der Beiträge:** In der CSV-Datei waren „Mitglied“ und „Zeitraum“ immer leer. Jetzt sind sie ausgefüllt, dazu kommen Beschreibung und Fälligkeit, der Status steht in Worten da und Beträge haben ein Dezimalkomma. Die PDF-Liste zeigt den Namen statt der Mitglieds-ID.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

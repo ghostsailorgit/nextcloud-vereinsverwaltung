@@ -8,7 +8,9 @@
 namespace OCA\Verein\Service\Export;
 
 use Exception;
+use OCA\Verein\Db\Fee;
 use OCA\Verein\L10n\SourceL10n;
+use OCA\Verein\Service\FeeService;
 use OCP\IL10N;
 
 /**
@@ -173,45 +175,35 @@ class CsvExporter {
     /**
      * Format fees data for export
      *
-     * @param array $fees Array of fee objects/arrays
+     * @param Fee[] $fees
+     * @param array<int, string> $names member id => name; a removed member's name is on the fee
      * @return array with headers and formatted data
      */
-    public function formatFees(array $fees): array {
-        $headers = [
-            'ID',
-            $this->l->t('Member ID'),
-            $this->l->t('Member'),
-            $this->l->t('Amount'),
-            $this->l->t('Period'),
-            $this->l->t('Status'),
-            $this->l->t('Created on'),
-        ];
-
-        $data = [];
-        foreach ($fees as $fee) {
-            // Handle both array and object formats
-            $id = is_array($fee) ? ($fee['id'] ?? '') : $fee->getId();
-            $memberId = is_array($fee) ? ($fee['member_id'] ?? '') : $fee->getMemberId();
-            $memberName = is_array($fee) ? ($fee['member_name'] ?? '') : '';
-            $amount = is_array($fee) ? ($fee['amount'] ?? '') : $fee->getAmount();
-            $period = is_array($fee) ? ($fee['period'] ?? '') : '';
-            $status = is_array($fee) ? ($fee['status'] ?? '') : $fee->getStatus();
-            $createdAt = is_array($fee) ? ($fee['created_at'] ?? '') : $fee->getCreatedAt();
-
-            $data[] = [
-                $id ?? '',
-                $memberId ?? '',
-                $memberName ?? '',
-                $amount ?? '',
-                $period ?? '',
-                $status ?? '',
-                $createdAt ?? '',
-            ];
-        }
-
+    public function formatFees(array $fees, array $names): array {
         return [
-            'headers' => $headers,
-            'data' => $data,
+            'headers' => [
+                'ID',
+                $this->l->t('Member ID'),
+                $this->l->t('Member'),
+                $this->l->t('Description'),
+                $this->l->t('Period'),
+                $this->l->t('Amount'),
+                $this->l->t('Status'),
+                $this->l->t('Due on'),
+                $this->l->t('Created on'),
+            ],
+            'data' => array_map(fn (Fee $fee) => [
+                $fee->getId(),
+                $fee->getMemberId(),
+                $names[$fee->getMemberId()] ?? $fee->getMemberName() ?? '',
+                $fee->getDescription() ?? '',
+                $fee->getPeriod() ?? '',
+                // decimal comma, as in SepaService::bookingSummary()
+                number_format($fee->getAmount(), 2, ',', ''),
+                FeeService::statusLabel($fee->getStatus(), $this->l),
+                substr($fee->getDueDate(), 0, 10),
+                $fee->getCreatedAt() ?? '',
+            ], $fees),
         ];
     }
 }

@@ -189,4 +189,16 @@ class FeeService {
             throw new ValidationException($this->l->t('The member does not belong to this club'));
         }
     }
+
+    /** The status in words, in the language of the given l10n (an export: the user's, a PDF: the document's). */
+    public static function statusLabel(string $status, IL10N $l): string {
+        return match ($status) {
+            'open' => $l->t('Unpaid'),
+            'paid' => $l->t('Paid'),
+            'overdue' => $l->t('Overdue'),
+            'cancelled' => $l->t('Canceled'),
+            'collecting' => $l->t('In collection'),
+            default => $status,
+        };
+    }
 }

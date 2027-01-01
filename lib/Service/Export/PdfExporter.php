@@ -7,9 +7,11 @@
 
 namespace OCA\Verein\Service\Export;
 
+use OCA\Verein\Db\Fee;
 use OCA\Verein\L10n\DocumentL10n;
 use OCA\Verein\L10n\Formats;
 use OCA\Verein\L10n\SourceL10n;
+use OCA\Verein\Service\FeeService;
 use OCP\IL10N;
 
 /**
@@ -148,10 +150,11 @@ class PdfExporter {
     /**
      * Export fees as PDF
      *
-     * @param array $fees Array of fee objects/arrays
+     * @param Fee[] $fees
+     * @param array<int, string> $names member id => name; a removed member's name is on the fee
      * @return array with keys: content, filename, mimeType
      */
-    public function exportFees(array $fees): array {
+    public function exportFees(array $fees, array $names): array {
         $pdf = $this->createPdf();
 
         // Header
@@ -166,8 +169,8 @@ class PdfExporter {
         $pdf->SetFont(self::FONT, 'B', 8);
         $pdf->SetFillColor(200, 220, 255);
 
-        $w = [15, 25, 30, 50, 25, 30];
-        $headers = ['ID', $this->doc->t('Member ID'), $this->doc->t('Amount'), $this->doc->t('Description'), $this->doc->t('Status'), $this->doc->t('Due on')];
+        $w = [12, 43, 25, 50, 23, 22];
+        $headers = ['ID', $this->doc->t('Member'), $this->doc->t('Amount'), $this->doc->t('Description'), $this->doc->t('Status'), $this->doc->t('Due on')];
 
         foreach ($headers as $i => $header) {
             $pdf->Cell($w[$i], 7, $header, 1, 0, 'C', true, '', 1);
@@ -180,40 +183,12 @@ class PdfExporter {
 
         $fill = false;
         foreach ($fees as $fee) {
-            // Handle both array and object formats
-            $id = is_array($fee) ? ($fee['id'] ?? '') : $fee->getId();
-            $memberId = is_array($fee) ? ($fee['member_id'] ?? $fee['memberId'] ?? '') : $fee->getMemberId();
-            $amount = is_array($fee) ? ($fee['amount'] ?? 0) : $fee->getAmount();
-            $description = is_array($fee) ? ($fee['description'] ?? '') : ($fee->getDescription() ?? '');
-            $status = is_array($fee) ? ($fee['status'] ?? '') : $fee->getStatus();
-            $dueDate = is_array($fee) ? ($fee['due_date'] ?? $fee['dueDate'] ?? '') : $fee->getDueDate();
-
-            // Format amount
-            if (is_numeric($amount)) {
-                $amount = Formats::money($this->doc, (float)$amount);
-            } else {
-                $amount = (string)$amount;
-            }
-
-            // Format due date
-            if ($dueDate instanceof \DateTimeInterface) {
-                $dueDate = Formats::date($this->doc, $dueDate->format('Y-m-d'));
-            } elseif (is_string($dueDate) && !empty($dueDate)) {
-                $dueDate = Formats::date($this->doc, $dueDate);
-            } else {
-                $dueDate = '-';
-            }
-
-            // Translate status
-            $statusLabels = ['open' => $this->doc->t('Unpaid'), 'paid' => $this->doc->t('Paid'), 'overdue' => $this->doc->t('Overdue'), 'cancelled' => $this->doc->t('Canceled'), 'collecting' => $this->doc->t('In collection')];
-            $statusLabel = $statusLabels[$status] ?? $status;
-
-            $this->tableCell($pdf, $w[0], (string)$id, 'C', $fill);
-            $this->tableCell($pdf, $w[1], (string)$memberId, 'C', $fill);
-            $this->tableCell($pdf, $w[2], (string)$amount, 'R', $fill);
-            $this->tableCell($pdf, $w[3], mb_substr((string)$description, 0, 40), 'L', $fill);
-            $this->tableCell($pdf, $w[4], (string)$statusLabel, 'C', $fill);
-            $this->tableCell($pdf, $w[5], (string)$dueDate, 'C', $fill);
+            $this->tableCell($pdf, $w[0], (string)$fee->getId(), 'C', $fill);
+            $this->tableCell($pdf, $w[1], mb_substr($names[$fee->getMemberId()] ?? $fee->getMemberName() ?? '#' . $fee->getMemberId(), 0, 35), 'L', $fill);
+            $this->tableCell($pdf, $w[2], Formats::money($this->doc, $fee->getAmount()), 'R', $fill);
+            $this->tableCell($pdf, $w[3], mb_substr($fee->getDescription() ?? '', 0, 40), 'L', $fill);
+            $this->tableCell($pdf, $w[4], FeeService::statusLabel($fee->getStatus(), $this->doc), 'C', $fill);
+            $this->tableCell($pdf, $w[5], $fee->getDueDate() === '' ? '-' : Formats::date($this->doc, $fee->getDueDate()), 'C', $fill);
             $pdf->Ln();
 
             $fill = !$fill;

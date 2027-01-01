@@ -132,7 +132,7 @@ class ExportController extends Controller {
             $fees = $this->feeService->findAll($clubId);
 
             // Format and export (works with empty array too)
-            $formatted = $this->csvExporter->formatFees($fees);
+            $formatted = $this->csvExporter->formatFees($fees, $this->memberNames($clubId));
             $result = $this->csvExporter->export($formatted['data'], $formatted['headers'], 'fees');
 
             return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
@@ -155,11 +155,20 @@ class ExportController extends Controller {
             $fees = $this->feeService->findAll($clubId);
 
             // Export to PDF
-            $result = $this->pdfExporter->exportFees($fees);
+            $result = $this->pdfExporter->exportFees($fees, $this->memberNames($clubId));
 
             return new DataDownloadResponse($result['content'], $result['filename'], $result['mimeType']);
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
+    }
+
+    /** @return array<int, string> member id => name */
+    private function memberNames(int $clubId): array {
+        $names = [];
+        foreach ($this->memberService->findAll($clubId) as $member) {
+            $names[$member->getId()] = $member->getFullName();
+        }
+        return $names;
     }
 }

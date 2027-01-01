@@ -9,6 +9,7 @@ namespace OCA\Verein\Tests\Unit\Service\Export;
 
 use OCA\Verein\L10n\SourceL10n;
 use PHPUnit\Framework\TestCase;
+use OCA\Verein\Db\Fee;
 use OCA\Verein\Service\Export\CsvExporter;
 
 class CsvExporterTest extends TestCase {
@@ -157,28 +158,33 @@ Line 2']];
         $this->assertStringContainsString('Max Mustermann', implode(';', $formatted['data'][0]));
     }
 
-    /**
-     * Test fee data formatting
-     */
+    /** with real fees, as the controller passes them */
     public function testFormatFees(): void {
-        $fees = [
-            [
-                'id' => 1,
-                'member_id' => 1,
-                'member_name' => 'Max Mustermann',
-                'amount' => '25.50',
-                'period' => '2024-01',
-                'status' => 'paid',
-                'created_at' => '2024-01-15',
-            ],
-        ];
+        $fee = new Fee();
+        $fee->setId(1);
+        $fee->setMemberId(7);
+        $fee->setAmount(60.5);
+        $fee->setStatus('collecting');
+        $fee->setDueDate('2027-01-31 00:00:00');
+        $fee->setDescription('Beitrag 2027');
+        $fee->setPeriod('2027');
+        $fee->setCreatedAt('2027-01-01 10:00:00');
+        $removed = new Fee();
+        $removed->setId(2);
+        $removed->setMemberId(8);
+        $removed->setMemberName('Erika Muster');
+        $removed->setAmount(1234);
+        $removed->setStatus('cancelled');
+        $removed->setDueDate('2027-02-28');
 
-        $formatted = $this->csvExporter->formatFees($fees);
+        $formatted = (new CsvExporter(SourceL10n::fromAppLanguage('de')))->formatFees([$fee, $removed], [7 => 'Max Mustermann']);
 
-        $this->assertArrayHasKey('headers', $formatted);
-        $this->assertArrayHasKey('data', $formatted);
-        $this->assertEquals(1, count($formatted['data']));
-        $this->assertStringContainsString('25.50', implode(';', $formatted['data'][0]));
+        $this->assertSame([
+            ['ID' => 1, 'Mitglieds-ID' => 7, 'Mitglied' => 'Max Mustermann', 'Beschreibung' => 'Beitrag 2027', 'Zeitraum' => '2027',
+                'Betrag' => '60,50', 'Status' => 'Im Einzug', 'Fällig am' => '2027-01-31', 'Erstellt am' => '2027-01-01 10:00:00'],
+            ['ID' => 2, 'Mitglieds-ID' => 8, 'Mitglied' => 'Erika Muster', 'Beschreibung' => '', 'Zeitraum' => '',
+                'Betrag' => '1234,00', 'Status' => 'Storniert', 'Fällig am' => '2027-02-28', 'Erstellt am' => ''],
+        ], array_map(fn (array $row) => array_combine($formatted['headers'], $row), $formatted['data']));
     }
 
     /**

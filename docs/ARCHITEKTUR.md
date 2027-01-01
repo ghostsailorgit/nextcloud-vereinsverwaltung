@@ -170,6 +170,9 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
   eingezogen noch gemahnt - aber nur, wenn das ausdrücklich bestätigt wird (`cancelFees=1`, im Dialog das Häkchen
   „Offene Beiträge stornieren“, das nur bei offenen Beiträgen erscheint); ohne Bestätigung lehnt `MemberService::remove()` ab.
   `GET /members/{id}` nennt dafür `openFees` (Anzahl); der Beitragslauf arbeitet ohnehin nur mit Mitgliedern des Vereins. Beim Anonymisieren wird der Name entfernt.
+- **Export der Beitragsliste** (`GET /export/fees/csv` und `/pdf`): mit Name des Mitglieds, Beschreibung, Status in Worten und
+  Fälligkeit, die CSV-Datei dazu mit Zeitraum. Wer aus dem Verein entfernt wurde, steht mit dem gespeicherten Namen da. Beträge in
+  der CSV-Datei haben ein Dezimalkomma: Mit Punkt liest eine deutsche Tabellenkalkulation `60.50` als Text oder Datum.
 - **Kategorien** (Reiter „Verein“): z. B. Erwachsene 24 €, Jugend 12 €, Ehrenmitglied 0 €. Eine Kategorie ist der Standard;
   jede Mitgliedschaft kann im Mitgliederformular eine eigene Kategorie bekommen.
 - **Beitragslauf** (Reiter „Finanzen“): Jahr und Fälligkeit wählen, Vorschau ansehen, erzeugen. Aktive Mitglieder bekommen ihren
