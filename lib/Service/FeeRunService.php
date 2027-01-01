@@ -518,6 +518,12 @@ class FeeRunService {
         return [$linked, $stays];
     }
 
+    /** Whether a leave date (entered in advance) lies before the first day of the period. */
+    private static function leavesBefore(Member $member, int $year, int $firstMonth): bool {
+        $leave = substr(trim((string)$member->getLeaveDate()), 0, 10);
+        return $leave !== '' && $leave < sprintf('%d-%02d-01', $year, $firstMonth);
+    }
+
     /**
      * The fees of the groups a member belongs to, in addition to the member's own. Whoever is in the group at the end of the
      * billing period pays; the rules of the category apply (interval, age tiers), but an admission fee is the club's alone.
@@ -527,12 +533,6 @@ class FeeRunService {
      * @param array<int, array<int, bool>> $billed group id => months with a fee already
      * @return array{included: array, skipped: string[], upcoming: array}
      */
-    /** Whether a leave date (entered in advance) lies before the first day of the period. */
-    private static function leavesBefore(Member $member, int $year, int $firstMonth): bool {
-        $leave = substr(trim((string)$member->getLeaveDate()), 0, 10);
-        return $leave !== '' && $leave < sprintf('%d-%02d-01', $year, $firstMonth);
-    }
-
     private function groupFees(Member $member, array $staysByGroup, array $linked, array $billed, int $year, int $month, bool $prorata, ?array $intervals, string $custom, array $ratesById = []): array {
         $out = ['included' => [], 'skipped' => [], 'upcoming' => []];
         foreach ($staysByGroup as $groupId => $stays) {

@@ -126,12 +126,6 @@ class RoleController extends ApiController {
      * @NoCSRFRequired
      */
     #[RequirePermission('verein.role.manage', clubScoped: false)]
-    
-    /**
-     * @NoAdminRequired
-     * @NoCSRFRequired
-     */
-    #[RequirePermission('verein.role.manage', clubScoped: false)]
     public function show(int $id): JSONResponse {
         try {
             $role = $this->roleMapper->find($id);

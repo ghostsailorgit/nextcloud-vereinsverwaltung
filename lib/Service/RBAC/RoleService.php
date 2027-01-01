@@ -40,14 +40,6 @@ use OCP\IL10N;
 class RoleService {
     private IL10N $l;
 
-            
-    /**
-     * The permissions actually enforced by #[RequirePermission] across the app's
-     * controllers - the only ones that matter for userHasPermission(). The
-     * templates above additionally reference some aspirational, not-yet-built
-     * categories (score.*, training.*, athlete.assign, musician.assign) which
-     * are harmless to keep as preset suggestions but grant nothing real.
-     */
     /**
      * The only permissions a role assignment limited to groups (department heads, issue #25) grants - and only for
      * the members of those groups (memberGroupScope(), MemberScope). Every other permission of the role is ignored
@@ -55,6 +47,7 @@ class RoleService {
      */
     public const SCOPABLE_PERMISSIONS = ['verein.member.view', 'verein.member.manage', 'verein.member.bank'];
 
+    /** The permissions #[RequirePermission] checks across the app's controllers; no others exist. */
     private const ENFORCED_PERMISSIONS = [
         'verein.member.view',
         'verein.member.manage',

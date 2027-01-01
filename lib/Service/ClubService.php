@@ -312,9 +312,6 @@ class ClubService {
     }
 
     /**
-     * @throws ValidationException
-     */
-    /**
      * The club's offices: a list, JSON of a list or one per line; empty lines and repeats are dropped.
      *
      * @return string[]

@@ -605,12 +605,6 @@ class MemberService {
     }
 
     /**
-     * The fee category of the membership: an id sets it (must belong to the
-     * same club), an empty string clears it, no value leaves it as it is.
-     *
-     * @throws ValidationException
-     */
-    /**
      * Who pays this member's fees: an id sets it, an empty string clears it, no value leaves it as it is.
      * Only one level: a payer cannot have a payer, and someone paying for others cannot get one.
      *
@@ -643,6 +637,12 @@ class MemberService {
         $membership->setPayerMemberId($payerId);
     }
 
+    /**
+     * The fee category of the membership: an id sets it (must belong to the
+     * same club), an empty string clears it, no value leaves it as it is.
+     *
+     * @throws ValidationException
+     */
     private function applyFeeRate(Membership $membership, array $data): void {
         if (!array_key_exists('feeRateId', $data) || $data['feeRateId'] === null) {
             return;

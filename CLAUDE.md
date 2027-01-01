@@ -152,9 +152,7 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
 12. **Audit log** (`AuditLogService`, injected as an optional collaborator - a
     service without one just logs nothing, so existing tests that construct a service directly still compile):
     call `record()` after a create/delete, or `diff(before, after)` then `record()` with the result after an
-    update, so a manual DI factory in `Application.php` must be updated too when you add the param (see
-    `MemberService`, `FeeService`, `RoleService` there) - the ones without a manual factory (`ClubService`,
-    `FeeRateService`, `FeeRunService`) are auto-wired and need no such change. Read back via
+    update. Services are auto-wired, optional collaborators included: no DI factory in `Application.php`. Read back via
     `GET /audit-log` (`verein.audit.view`, club-scoped, 100 per page via `beforeId`/`hasMore`, UI tab `AuditLog.vue`); entries with `clubId = null` (role definitions) are
     not exposed through it. Retention (`AuditLogCleanupJob`, daily): entity types in
     `AuditLogService::LONG_RETENTION_TYPES` (member, membership, fee, user_role) 10 years, all others 30 days.
@@ -216,7 +214,7 @@ Runtime dependency: TCPDF (`composer install --no-dev`) is only needed for the P
     accepts both. PDFs use `PdfExporter::FONT` (DejaVu Sans from `fonts/`, loaded by `TcpdfLoader`). Add the German, Dutch and French text to `l10n/de.json`, `nl.json` and `fr.json`
     (the only hand-edited files; Dutch and French terms: `docs/GLOSSARY.md`) and run `php scripts/l10n.php build`; `L10nTest` fails on a missing translation or outdated
     generated files. PHP classes take `?IL10N $l10n = null` as their last constructor argument and fall back to
-    `L10n\SourceL10n` (English); a manual DI factory in `Application.php` must pass `IL10N::class`, and unit tests pass
+    `L10n\SourceL10n` (English); unit tests pass
     `l10n: SourceL10n::fromAppLanguage('de')` so they keep asserting the German texts. Messages go out in the requesting
     user's language; `occ` output stays English. Documents (PDF exports, dunning letters, the SEPA remittance text, a stored
     default fee description) use `L10n\DocumentL10n`: the instance language if `default_language`/`force_language` is set,
