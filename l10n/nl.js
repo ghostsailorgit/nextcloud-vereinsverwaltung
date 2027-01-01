@@ -1392,7 +1392,8 @@ OC.L10N.register(
         "Donations dropped, please check at Mollie whether they were paid: {ids}": "Giften verworpen, controleer bij Mollie of ze betaald zijn: {ids}",
         "Unpaid donations: {count}": "Onbetaalde giften: {count}",
         "Discard donations": "Giften verwerpen",
-        "unpaid donation discarded": "onbetaalde gift verworpen"
+        "unpaid donation discarded": "onbetaalde gift verworpen",
+        "(no name)": "(zonder naam)"
     },
     "nplurals=2; plural=(n != 1);"
 );

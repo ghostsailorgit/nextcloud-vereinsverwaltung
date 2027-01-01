@@ -231,6 +231,15 @@ class MemberImportServiceTest extends TestCase {
         $this->assertSame('Köln', $plan['rows'][0]['data']['city']);
     }
 
+    public function testALineWithoutANameIsLabelledInTheUsersLanguage(): void {
+        $mapper = $this->createMock(MemberMapper::class);
+        $english = new MemberImportService($this->members, $mapper, $this->createMock(FeeRateMapper::class), $this->createMock(ClubMapper::class), new ValidationService());
+        $csv = "Vorname;Name;Ort\n;;Musterstadt\n";
+
+        $this->assertSame('(no name)', $english->plan(self::CLUB, $csv, true)['rows'][0]['name']);
+        $this->assertSame('(ohne Namen)', $this->service->plan(self::CLUB, $csv, true)['rows'][0]['name']);
+    }
+
     public function testInvalidValuesAreReportedPerRow(): void {
         $csv = "Vorname;Name;IBAN;Geburtsdatum;Verstorben;Funktion;Beitragskategorie;Anrede\n"
             . "A;Gut;;;nein;Mitglied;;Hr.\n"

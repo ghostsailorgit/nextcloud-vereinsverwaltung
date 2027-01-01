@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Mitgliederimport:** Zeilen ohne Namen hießen in der Vorschau in jeder Sprache „(ohne Namen)“. Der Text ist jetzt übersetzt.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

@@ -194,7 +194,7 @@ class MemberImportService {
                 }
             }
             $counts[$status]++;
-            $rows[] = ['line' => $line, 'name' => $label !== '' ? $label : '(ohne Namen)', 'status' => $status,
+            $rows[] = ['line' => $line, 'name' => $label !== '' ? $label : $this->l->t('(no name)'), 'status' => $status,
                 'messages' => $errors, 'warnings' => $warnings, 'data' => $status === 'ok' ? $data : null];
         }
 
