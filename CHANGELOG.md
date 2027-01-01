@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Viele Mitglieder auf einmal in eine Gruppe aufnehmen:** Für jedes einzelne Mitglied wurde der ganze Verein geladen. In großen Vereinen ist die Sammeländerung jetzt deutlich schneller.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

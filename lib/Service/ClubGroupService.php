@@ -144,7 +144,9 @@ class ClubGroupService {
      */
     public function addMember(int $clubId, int $groupId, int $memberId, mixed $joinedOn, mixed $leftOn = null): ClubGroupMember {
         $this->ownGroup($clubId, $groupId);
-        if (!isset($this->membersById($clubId)[$memberId])) {
+        try {
+            $this->members->findInClub($memberId, $clubId);
+        } catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
             throw new NotFoundException($this->l->t('Member not found'));
         }
         [$from, $to] = $this->period($joinedOn, $leftOn);

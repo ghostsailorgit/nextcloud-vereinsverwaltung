@@ -33,6 +33,7 @@ class ClubGroupServiceTest extends TestCase {
     /** @var array<int, Member[]> */
     private array $members = [self::CLUB => [], self::OTHER_CLUB => []];
     private int $nextId = 1;
+    private int $clubLoads = 0;
     /** @var FeeRate[] */
     private array $feeRateList = [];
     private ClubGroupService $service;
@@ -72,7 +73,12 @@ class ClubGroupServiceTest extends TestCase {
         });
 
         $members = $this->createMock(MemberMapper::class);
-        $members->method('findByClub')->willReturnCallback(fn (int $c) => $this->members[$c]);
+        $members->method('findByClub')->willReturnCallback(function (int $c) {
+            $this->clubLoads++;
+            return $this->members[$c];
+        });
+        $members->method('findInClub')->willReturnCallback(fn (int $id, int $c) => array_column(array_map(fn (Member $m) => [$m->getId(), $m], $this->members[$c]), 1, 0)[$id]
+            ?? throw new DoesNotExistException('none'));
 
         $this->member(self::CLUB, 10, 'Anna', 'Aktiv');
         $this->member(self::CLUB, 11, 'Bert', 'Beispiel');
@@ -187,6 +193,16 @@ class ClubGroupServiceTest extends TestCase {
 
         $this->assertSame(['A-Gruppe' => 1, 'B-Gruppe' => 1], $counts);
         $this->assertSame([10 => ['A-Gruppe', 'B-Gruppe']], $this->service->currentGroupNames(self::CLUB));
+    }
+
+    public function testAddingAMemberDoesNotLoadTheWholeClub(): void {
+        // the bulk change does this once per member
+        $group = $this->group();
+        $this->clubLoads = 0;
+
+        $this->service->addMember(self::CLUB, $group->getId(), 10, '2026-01-01');
+
+        $this->assertSame(0, $this->clubLoads);
     }
 
     public function testJoiningAgainKeepsTheEarlierPeriod(): void {
