@@ -373,14 +373,15 @@ class MemberServiceTest extends TestCase {
 
     // --- linking a person to a Nextcloud account
 
-    private function updatable(int $id): Member {
+    /** @param Membership[] $memberships what any person's memberships are */
+    private function updatable(int $id, array $memberships = []): Member {
         $member = $this->person($id);
         $member->setMembership($this->membership($id, 1));
         $this->members->method('findInClub')->willReturn($member);
         $this->members->method('update')->willReturnArgument(0);
         $this->memberships->method('findByMemberAndClub')->willReturn($this->membership($id, 1));
         $this->memberships->method('update')->willReturnArgument(0);
-        $this->memberships->method('findByMember')->willReturn([]);
+        $this->memberships->method('findByMember')->willReturn($memberships);
         return $member;
     }
 
@@ -403,7 +404,7 @@ class MemberServiceTest extends TestCase {
     }
 
     public function testAnAccountCanOnlyBelongToOnePerson(): void {
-        $this->updatable(8);
+        $this->updatable(8, [$this->membership(9, 1)]);
         $other = $this->person(9, 'Schmidt');
         $other->setFirstName('Anna');
         $this->userManager->method('userExists')->willReturn(true);
@@ -411,6 +412,20 @@ class MemberServiceTest extends TestCase {
 
         $this->expectExceptionMessage('bereits mit Anna Schmidt verknüpft');
         $this->service->update(1, 8, ['name' => 'Mustermann', 'userId' => 'maxmuster']);
+    }
+
+    public function testAPersonOfAnotherClubIsNotNamed(): void {
+        $this->updatable(8, [$this->membership(9, 2)]);
+        $other = $this->person(9, 'Schmidt');
+        $this->userManager->method('userExists')->willReturn(true);
+        $this->members->method('findByUserId')->willReturn($other);
+
+        try {
+            $this->service->update(1, 8, ['name' => 'Mustermann', 'userId' => 'maxmuster']);
+            $this->fail('an account belongs to one person only');
+        } catch (\OCA\Verein\Exception\ValidationException $e) {
+            $this->assertSame('Das Nextcloud-Konto ist schon mit einer Person in einem anderen Verein verknüpft', $e->getMessage());
+        }
     }
 
     public function testKeepingTheSameLinkIsNotACollisionWithItself(): void {

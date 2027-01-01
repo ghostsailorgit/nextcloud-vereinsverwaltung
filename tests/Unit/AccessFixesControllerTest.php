@@ -18,6 +18,7 @@ use OCA\Verein\Service\MemberService;
 use OCA\Verein\Service\RBAC\RoleService;
 use OCA\Verein\Service\SelfServiceService;
 use OCA\Verein\Service\ValidationService;
+use OCA\Verein\Service\AccountSearch;
 use OCP\Collaboration\Collaborators\ISearch;
 use OCP\IRequest;
 use OCP\IUser;
@@ -38,6 +39,7 @@ class AccessFixesControllerTest extends TestCase {
     private function session(): IUserSession {
         $user = $this->createMock(IUser::class);
         $user->method('getUID')->willReturn('head');
+        $user->method('getDisplayName')->willReturn('The Chair');
         $session = $this->createMock(IUserSession::class);
         $session->method('getUser')->willReturn($user);
         return $session;
@@ -80,17 +82,25 @@ class AccessFixesControllerTest extends TestCase {
         $this->assertSame(200, $controller->updateMember(8)->getStatus());
     }
 
+    /** @param array<string, string> $found uid => display name, as Nextcloud's sharing search returns them */
+    private function memberController(MemberService $members, array $found): MemberController {
+        $search = $this->createMock(ISearch::class);
+        $search->method('search')->willReturn([[
+            'exact' => ['users' => []],
+            'users' => array_map(fn (string $uid) => ['label' => $found[$uid], 'value' => ['shareType' => 0, 'shareWith' => $uid]], array_keys($found)),
+        ], false]);
+        $users = $this->createMock(IUserManager::class);
+        $users->expects($this->never())->method('searchDisplayName');
+        $roles = $this->createMock(RoleService::class);
+        $roles->method('userHasPermission')->willReturn(true);
+        return new MemberController('verein', $this->request(), $members, new ValidationService(), $roles,
+            $this->createMock(ClubMapper::class), $this->session(), $users, $this->createMock(SelfServiceService::class),
+            l10n: SourceL10n::fromAppLanguage('de'), accounts: new AccountSearch($search));
+    }
+
     public function testN4AnAccountLinkedInAnotherClubIsOnlyShownAsTaken(): void {
         $this->params = ['clubId' => '3', 'query' => 'an'];
         $members = $this->createMock(MemberService::class);
-        $users = $this->createMock(IUserManager::class);
-        $account = fn (string $uid) => (function () use ($uid) {
-            $u = $this->createMock(IUser::class);
-            $u->method('getUID')->willReturn($uid);
-            $u->method('getDisplayName')->willReturn(ucfirst($uid));
-            return $u;
-        })();
-        $users->method('searchDisplayName')->willReturn([$account('anna'), $account('andreas')]);
         $here = new Member();
         $here->setId(1);
         $here->setName('Hier');
@@ -99,17 +109,30 @@ class AccessFixesControllerTest extends TestCase {
         $elsewhere->setName('Woanders');
         $members->method('findByLinkedUser')->willReturnCallback(fn (string $uid) => $uid === 'anna' ? $here : $elsewhere);
         $members->method('clubIdsOf')->willReturnCallback(fn (int $id) => $id === 1 ? [3] : [4]);
-        $roles = $this->createMock(RoleService::class);
-        $roles->method('userHasPermission')->willReturn(true);
-        $controller = new MemberController('verein', $this->request(), $members, new ValidationService(), $roles,
-            $this->createMock(ClubMapper::class), $this->session(), $users, $this->createMock(SelfServiceService::class),
-            l10n: SourceL10n::fromAppLanguage('de'));
 
-        $found = $controller->searchUsers()->getData()['users'];
+        $found = $this->memberController($members, ['anna' => 'Anna', 'andreas' => 'Andreas'])->searchUsers()->getData()['users'];
 
-        $this->assertSame(['anna', 'Hier', 1, true], [$found[0]['id'], trim($found[0]['linkedTo']), $found[0]['linkedToId'], $found[0]['linked']]);
+        $this->assertSame(['anna', 'Anna', 'Hier', 1, true], [$found[0]['id'], $found[0]['displayName'], trim($found[0]['linkedTo']), $found[0]['linkedToId'], $found[0]['linked']]);
         $this->assertSame([null, null, true], [$found[1]['linkedTo'], $found[1]['linkedToId'], $found[1]['linked']]);
         $this->assertStringNotContainsString('Woanders', json_encode($found));
+    }
+
+    public function testTheMemberFormAlsoOffersOnesOwnAccount(): void {
+        // Nextcloud's sharing search leaves it out
+        $controller = $this->memberController($this->createMock(MemberService::class), ['heather' => 'Heather']);
+
+        $this->params = ['clubId' => '3', 'query' => 'hea'];
+        $this->assertSame(['head', 'heather'], array_column($controller->searchUsers()->getData()['users'], 'id'));
+        $this->params['query'] = 'chair'; // part of the own display name
+        $this->assertSame(['head', 'heather'], array_column($controller->searchUsers()->getData()['users'], 'id'));
+        $this->params['query'] = 'other';
+        $this->assertSame(['heather'], array_column($controller->searchUsers()->getData()['users'], 'id'));
+    }
+
+    public function testSearchingAccountsNeedsRoleManagement(): void {
+        $attribute = (new \ReflectionMethod(MemberController::class, 'searchUsers'))->getAttributes(\OCA\Verein\Attributes\RequirePermission::class)[0];
+
+        $this->assertSame('verein.role.manage', $attribute->getArguments()[0]);
     }
 
     public function testN5TheRolePickerUsesTheSharingSearchOfNextcloud(): void {
@@ -120,7 +143,7 @@ class AccessFixesControllerTest extends TestCase {
         ], false]);
         $users = $this->createMock(IUserManager::class);
         $users->expects($this->never())->method('search');
-        $controller = new RoleController('verein', $this->request(), $this->createMock(RoleService::class), $this->createMock(RoleMapper::class), $users, SourceL10n::fromAppLanguage('de'), $search);
+        $controller = new RoleController('verein', $this->request(), $this->createMock(RoleService::class), $this->createMock(RoleMapper::class), $users, SourceL10n::fromAppLanguage('de'), new AccountSearch($search));
 
         $this->assertSame(['ann', 'anna'], array_column($controller->searchUsers('ann')->getData(), 'id'));
     }

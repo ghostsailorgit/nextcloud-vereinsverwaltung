@@ -50,6 +50,7 @@ class MemberController extends Controller {
         private IUserManager $userManager,
         private SelfServiceService $selfService,
         ?IL10N $l10n = null,
+        private ?\OCA\Verein\Service\AccountSearch $accounts = null,
         private ?ClubGroupService $clubGroups = null,
         private ?WelcomeMailService $welcomeMail = null,
         private ?CustomFieldService $customFields = null,
@@ -254,11 +255,12 @@ class MemberController extends Controller {
     /**
      * Nextcloud accounts to pick from when linking a member to an account,
      * with the person each one is already linked to (if any).
+     * Linking needs role management (see canManageRoles()), so searching does, too.
      *
      * @NoAdminRequired
      * @NoCSRFRequired
      */
-    #[RequirePermission('verein.member.manage')]
+    #[RequirePermission('verein.role.manage')]
     public function searchUsers() {
         try {
             $this->requireWholeClub();
@@ -269,16 +271,18 @@ class MemberController extends Controller {
         if (mb_strlen($q) < 2) {
             return new JSONResponse(['status' => 'ok', 'users' => []]);
         }
+        $accounts = $this->accounts?->find($q) ?? [];
+        // Nextcloud's search leaves out one's own account, but people do link themselves
+        $self = $this->userSession->getUser();
+        if ($self !== null && mb_stripos($self->getUID() . "\n" . $self->getDisplayName(), $q) !== false) {
+            array_unshift($accounts, \OCA\Verein\Service\AccountSearch::entry($self->getUID(), $self->getDisplayName()));
+        }
         $users = [];
-        foreach ($this->userManager->searchDisplayName($q, 10) as $user) {
-            $linked = $this->memberService->findByLinkedUser($user->getUID());
+        foreach ($accounts as $account) {
+            $linked = $this->memberService->findByLinkedUser($account['id']);
             // who the account belongs to is only named for persons of this club; otherwise it is just "taken"
             $here = $linked !== null && in_array($this->clubId(), $this->memberService->clubIdsOf($linked->getId()), true);
-            $users[] = [
-                'id' => $user->getUID(),
-                'user' => $user->getUID(),
-                'displayName' => $user->getDisplayName(),
-                'subname' => $user->getUID(),
+            $users[] = $account + [
                 'linked' => $linked !== null,
                 'linkedTo' => $here ? $linked->getFullName() : null,
                 'linkedToId' => $here ? $linked->getId() : null,

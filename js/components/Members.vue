@@ -751,6 +751,7 @@ export default {
     let userSearchTimer = null
 
     const runUserSearch = async (query) => {
+      if (!canManageRoles.value) return
       try {
         const response = await api.get('members/users', { params: { query } })
         userOptions.value = (response.data.users || []).map(u => ({

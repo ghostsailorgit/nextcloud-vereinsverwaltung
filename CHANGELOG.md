@@ -4,6 +4,14 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Kontosuche im Mitgliederformular:** Sie hält sich jetzt wie die im Reiter „Rollen“ an die Einstellungen der Nextcloud-Administration, wer wen finden darf, und verlangt „Rollen verwalten“, das zum Verknüpfen ohnehin nötig ist.
+- **Konto schon verknüpft:** Die Fehlermeldung nennt die Person nur noch, wenn sie zum eigenen Verein gehört.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

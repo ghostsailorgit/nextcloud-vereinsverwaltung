@@ -88,7 +88,7 @@ Alle Adressen liegen unter `/index.php/apps/verein`. Anfragen brauchen eine ange
 |---|---|---|
 | GET | `/members` | `verein.member.view` |
 | GET | `/members/lookup` | `verein.member.manage` |
-| GET | `/members/users` | `verein.member.manage` |
+| GET | `/members/users` | `verein.role.manage` |
 | POST | `/memberships` | `verein.member.manage` |
 | POST | `/members/bulk` | `verein.member.manage` |
 | POST | `/members` | `verein.member.manage` |

@@ -138,7 +138,7 @@ class MemberService {
         $this->checkMemberNumber($clubId, $data, null);
         $data = $this->normaliseOffice($clubId, $data);
         $member = new Member();
-        $this->applyPersonData($member, $data);
+        $this->applyPersonData($member, $data, $clubId);
         $member->setCreatedAt(date('Y-m-d H:i:s'));
         $member->setUpdatedAt(date('Y-m-d H:i:s'));
         $member = $this->mapper->insert($member);
@@ -202,7 +202,7 @@ class MemberService {
         $data = $this->normaliseOffice($clubId, $data);
         $before = $member->jsonSerialize();
 
-        $this->applyPersonData($member, $data);
+        $this->applyPersonData($member, $data, $clubId);
         $member->setUpdatedAt(date('Y-m-d H:i:s'));
         $member = $this->mapper->update($member);
 
@@ -480,11 +480,11 @@ class MemberService {
      * Links or unlinks a Nextcloud account. Only touched when the request
      * carries a userId at all: a value links, an empty string unlinks, no
      * value (null) leaves the current link as it is. An account can belong
-     * to only one person.
+     * to only one person, who is only named if they belong to the given club.
      *
      * @throws ValidationException
      */
-    private function applyUserLink(Member $member, array $data): void {
+    private function applyUserLink(Member $member, array $data, ?int $clubId = null): void {
         if (!array_key_exists('userId', $data) || $data['userId'] === null) {
             return;
         }
@@ -501,13 +501,15 @@ class MemberService {
         }
         $other = $this->mapper->findByUserId($userId);
         if ($other !== null && $other->getId() !== $member->getId()) {
-            throw new ValidationException($this->l->t('The Nextcloud account is already linked to %s', [$other->getFullName()]));
+            throw new ValidationException(in_array($clubId, $this->clubIdsOf($other->getId()), true)
+                ? $this->l->t('The Nextcloud account is already linked to %s', [$other->getFullName()])
+                : $this->l->t('The Nextcloud account is already linked to a person in another club'));
         }
         $member->setUserId($userId);
     }
 
-    private function applyPersonData(Member $member, array $data): void {
-        $this->applyUserLink($member, $data);
+    private function applyPersonData(Member $member, array $data, int $clubId): void {
+        $this->applyUserLink($member, $data, $clubId);
         $member->setName((string)($data['name'] ?? ''));
         $member->setFirstName($this->nullIfEmpty($data['firstName'] ?? null));
         $member->setSalutation($this->nullIfEmpty($data['salutation'] ?? null));

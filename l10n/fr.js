@@ -1392,7 +1392,8 @@ OC.L10N.register(
         "Donations dropped, please check at Mollie whether they were paid: {ids}": "Dons abandonnés, vérifiez chez Mollie s’ils ont été payés : {ids}",
         "Unpaid donations: {count}": "Dons non payés : {count}",
         "Discard donations": "Abandonner les dons",
-        "unpaid donation discarded": "don non payé abandonné"
+        "unpaid donation discarded": "don non payé abandonné",
+        "The Nextcloud account is already linked to a person in another club": "Le compte Nextcloud est déjà lié à une personne d’une autre association"
     },
     "nplurals=2; plural=(n > 1);"
 );
