@@ -356,6 +356,11 @@ höchstens 100 werden aufbewahrt. Nextcloud-Administratoren sehen die Liste im R
 herunterladen. Die Sicherung braucht keine Datenbank-Werkzeuge und läuft auf jeder von Nextcloud unterstützten Datenbank.
 Hochgeladene Sicherungen dürfen 100 MB groß sein (Fotos lassen sich kaum komprimieren), höchstens aber so groß, wie PHP es zulässt
 (`upload_max_filesize`); größere spielt `occ` ein.
+Geschrieben und gelesen wird stückweise, damit viele Fotos nicht an PHPs Speichergrenze scheitern: Die Tabellen werden in Seiten
+zu 100 Zeilen gelesen, die Datei ist weiterhin ein JSON-Dokument, aber mit einer Datenbankzeile je Textzeile. Beim Zurückspielen
+wird die Datei zweimal gelesen, erst vollständig geprüft, dann Zeile für Zeile eingefügt, alles in einer Transaktion. Fehlt das Ende
+oder stimmt die Prüfsumme nicht, wird sie abgelehnt. Sicherungen älterer Versionen (alles in einer Textzeile) werden wie bisher im
+Ganzen gelesen, entpackt höchstens 200 MB.
 Zurückspielen: `occ verein:backup:list` und `occ verein:backup:restore <Name oder Pfad>` oder im Reiter „Verein“ (`BackupController`,
 siehe `BackupAccess`). Wer kein Nextcloud-Administrator ist, stellt Rollen, Rollenzuweisungen und das Änderungsprotokoll nicht mit
 wieder her (`BackupService::ADMIN_ONLY_TABLES`); sonst ließen sich damit Rechte vergeben oder Spuren löschen. Weil eine Sicherung

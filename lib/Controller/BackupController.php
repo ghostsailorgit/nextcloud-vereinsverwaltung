@@ -12,8 +12,8 @@ use OCA\Verein\Service\BackupService;
 use OCP\IUserSession;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
-use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\StreamResponse;
 use OCP\Files\NotFoundException;
 use OCP\IRequest;
 use OCA\Verein\L10n\SourceL10n;
@@ -128,7 +128,7 @@ class BackupController extends Controller {
     /** @throws ValidationException */
     private function stored(string $name): array {
         try {
-            return BackupService::parse($this->backups->getContent($name));
+            return $this->backups->readBackup($name);
         } catch (\InvalidArgumentException $e) {
             throw new ValidationException($this->l->t('The file is not a valid backup of this app'));
         }
@@ -147,9 +147,8 @@ class BackupController extends Controller {
         if ((int)($file['size'] ?? 0) > BackupService::MAX_UPLOAD_BYTES || filesize($file['tmp_name']) > BackupService::MAX_UPLOAD_BYTES) {
             throw new ValidationException($tooLarge);
         }
-        $content = file_get_contents($file['tmp_name']);
         try {
-            return BackupService::parse($content === false ? '' : $content);
+            return BackupService::parse($file['tmp_name']);
         } catch (\InvalidArgumentException $e) {
             throw new ValidationException($this->l->t('The file is not a valid backup of this app'));
         }
@@ -177,7 +176,7 @@ class BackupController extends Controller {
     public function download(string $name) {
         try {
             $this->allowed();
-            return new DataDownloadResponse($this->backups->getContent($name), $name, 'application/gzip');
+            return new StreamResponse($this->backups->open($name), headers: ['Content-Type' => 'application/gzip', 'Content-Disposition' => 'attachment; filename="' . $name . '"']);
         } catch (NotFoundException $e) {
             return new JSONResponse(['status' => 'error', 'message' => $this->l->t('Backup not found')], Http::STATUS_NOT_FOUND);
         } catch (\OCA\Verein\Exception\PermissionDeniedException $e) {

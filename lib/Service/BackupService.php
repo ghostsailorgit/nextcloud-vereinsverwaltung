@@ -25,6 +25,9 @@ use OCP\IL10N;
  * Nextcloud supports and needs nothing from the host. The tables are written
  * as gzipped JSON into the app's data folder, which is not reachable through
  * Nextcloud Files or the web.
+ *
+ * Member photos make this large, so no step holds a whole table or file in memory: the file is one JSON document with one
+ * database row per line, written from pages of rows and read line by line.
  */
 class BackupService {
     private IL10N $l;
@@ -70,7 +73,12 @@ class BackupService {
     private const FOLDER = 'backups';
     /** Largest backup file accepted as an upload, and largest content once unpacked (a small file can unpack to a lot). */
     public const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-    public const MAX_UNPACKED_BYTES = 200 * 1024 * 1024;
+    public const MAX_UNPACKED_BYTES = 2 * 1024 * 1024 * 1024;
+    /** The same for older backups: everything in one line, so they have to be unpacked at once. */
+    private const MAX_UNPACKED_BYTES_AT_ONCE = 200 * 1024 * 1024;
+    private const MAX_LINE_BYTES = 16 * 1024 * 1024;
+    /** rows read from the database at a time; a photo is about 80 kB */
+    private const PAGE = 100;
     private const NAME_PATTERN = '/^verein-backup-(\d{8})-(\d{6})\.json\.gz$/';
 
     private IAppData $appData;
@@ -145,30 +153,52 @@ class BackupService {
      * @return array{name: string, size: int, created: int}
      */
     public function createBackup(): array {
-        $tables = [];
-        foreach (self::TABLES as $table) {
-            $tables[$table] = $this->dumpTable($table);
-        }
         $now = $this->time->getTime();
-        $payload = json_encode([
+        $flags = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+        $tmp = self::tmpFile();
+        $path = stream_get_meta_data($tmp)['uri'];
+        $gz = gzopen($path, 'wb9');
+        $write = static function (string $text) use ($gz): void {
+            if ($gz === false || gzwrite($gz, $text) !== strlen($text)) {
+                throw new \RuntimeException('The backup could not be written to the temporary folder');
+            }
+        };
+        $head = json_encode([
             'app' => 'verein',
             'appVersion' => $this->appManager->getAppVersion('verein'),
             'created' => gmdate('c', $now),
-            'tables' => $tables,
-        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-        $data = gzencode($payload, 9);
-        if ($data === false) {
-            throw new \RuntimeException('The backup could not be compressed');
+        ], $flags);
+        $write(substr($head, 0, -1) . ',"tables":{');
+        foreach (self::TABLES as $i => $table) {
+            $write(($i === 0 ? '' : ',') . "\n\"$table\":[");
+            $separator = "\n";
+            foreach ($this->rows($table) as $row) {
+                $write($separator . json_encode($row, $flags));
+                $separator = ",\n";
+            }
+            $write("\n]");
         }
+        $write("\n}}\n");
+        if (!gzclose($gz)) {
+            throw new \RuntimeException('The backup could not be written to the temporary folder');
+        }
+        clearstatcache(true, $path);
+        $size = filesize($path);
 
         $name = 'verein-backup-' . gmdate('Ymd-His', $now) . '.json.gz';
         $folder = $this->folder();
         if ($folder->fileExists($name)) {
-            $folder->getFile($name)->putContent($data);
+            $folder->getFile($name)->putContent($tmp);
         } else {
-            $folder->newFile($name, $data);
+            $folder->newFile($name, $tmp);
         }
-        return ['name' => $name, 'size' => strlen($data), 'created' => $now];
+        // Nextcloud does not report a stream that was only written in part (disk full)
+        $file = $folder->getFile($name);
+        if ((int)$file->getSize() !== $size) {
+            $file->delete();
+            throw new \RuntimeException('The backup could not be written completely');
+        }
+        return ['name' => $name, 'size' => $size, 'created' => $now];
     }
 
     /**
@@ -211,85 +241,164 @@ class BackupService {
     }
 
     /**
+     * @return resource the stored backup, for reading
      * @throws NotFoundException
      */
-    public function getContent(string $name): string {
-        if (!self::isValidName($name)) {
-            throw new NotFoundException($this->l->t('Backup not found'));
-        }
+    public function open(string $name) {
         $folder = $this->folder();
-        if (!$folder->fileExists($name)) {
+        if (!self::isValidName($name) || !$folder->fileExists($name)) {
             throw new NotFoundException($this->l->t('Backup not found'));
         }
-        return $folder->getFile($name)->getContent();
+        $stream = $folder->getFile($name)->read();
+        if ($stream === false) {
+            throw new \RuntimeException('The backup could not be opened');
+        }
+        return $stream;
     }
 
     /**
      * Reads a backup either from the app data folder (by name) or from a local file
      * (a downloaded backup, e.g. when moving to a fresh instance).
      *
+     * @return array see parse()
      * @throws NotFoundException
+     * @throws \InvalidArgumentException if the file is not a usable backup of this app
      */
-    public function readBackup(string $nameOrPath): string {
+    public function readBackup(string $nameOrPath): array {
         if (self::isValidName($nameOrPath)) {
-            return $this->getContent($nameOrPath);
+            // the app data folder need not be on a local disk
+            $tmp = self::tmpFile();
+            stream_copy_to_stream($this->open($nameOrPath), $tmp);
+            return self::parse($tmp);
         }
         if (is_file($nameOrPath) && is_readable($nameOrPath)) {
-            $data = file_get_contents($nameOrPath);
-            if ($data !== false) {
-                return $data;
-            }
+            return self::parse($nameOrPath);
         }
         throw new NotFoundException($this->l->t('Backup not found: %s', [$nameOrPath]));
     }
 
     /**
-     * Decodes and validates the content of a backup file. Nothing is written.
+     * Validates a whole backup file and counts its rows. Nothing is written.
      *
      * Tables listed in OPTIONAL_TABLES may be missing (older backups); they are then absent from 'tables'.
      *
-     * @return array{created: string, appVersion: string, tables: array<string, array<int, array<string, mixed>>>}
+     * @param string|resource $file path, or a temporary file that exists as long as its handle
+     * @return array{created: string, appVersion: string, tables: array<string, int>, file: string|resource} rows per table
      * @throws \InvalidArgumentException if the file is not a usable backup of this app
      */
-    public static function parse(string $gzipped, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES): array {
-        $json = @gzdecode($gzipped, $maxUnpackedBytes);
-        if ($json === false) {
-            throw new \InvalidArgumentException('The file is not a valid (gzip-compressed) backup');
-        }
-        $data = json_decode($json, true);
-        if (!is_array($data) || ($data['app'] ?? null) !== 'verein' || !is_array($data['tables'] ?? null)) {
-            throw new \InvalidArgumentException('The file is not a backup of the club management app');
+    public static function parse($file, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES): array {
+        $entries = self::entries($file, $maxUnpackedBytes);
+        $head = $entries->current();
+        $tables = [];
+        for ($entries->next(); $entries->valid(); $entries->next()) {
+            [$table, $row] = $entries->current();
+            if ($row !== null) {
+                $tables[$table]++;
+            } elseif (isset($tables[$table])) {
+                throw new \InvalidArgumentException('The backup contains a table twice');
+            } else {
+                $tables[$table] = 0;
+            }
         }
         foreach (self::TABLES as $table) {
-            if (!isset($data['tables'][$table]) && in_array($table, self::OPTIONAL_TABLES, true)) {
-                continue;
-            }
-            if (!isset($data['tables'][$table]) || !is_array($data['tables'][$table])) {
+            if (!isset($tables[$table]) && !in_array($table, self::OPTIONAL_TABLES, true)) {
                 throw new \InvalidArgumentException('The backup lacks the table ' . $table);
-            }
-            foreach ($data['tables'][$table] as $row) {
-                if (!is_array($row) || $row === []) {
-                    throw new \InvalidArgumentException('Invalid row in table ' . $table);
-                }
-                foreach ($row as $column => $value) {
-                    if (!is_string($column) || preg_match('/^[a-z][a-z0-9_]*$/', $column) !== 1 || is_array($value) || is_object($value)) {
-                        throw new \InvalidArgumentException('Invalid column in table ' . $table);
-                    }
-                }
             }
         }
         return [
-            'created' => (string)($data['created'] ?? ''),
-            'appVersion' => (string)($data['appVersion'] ?? ''),
-            'tables' => array_intersect_key($data['tables'], array_flip(self::TABLES)),
+            'created' => (string)($head['created'] ?? ''),
+            'appVersion' => (string)($head['appVersion'] ?? ''),
+            'tables' => array_intersect_key($tables, array_flip(self::TABLES)),
+            'file' => $file,
         ];
+    }
+
+    /**
+     * The content of a backup file, piece by piece: first the document without its tables, then for every table
+     * [name, null] followed by [name, row] for each of its rows.
+     *
+     * @param string|resource $file see parse()
+     * @throws \InvalidArgumentException as soon as something is wrong, so only a completely read file is a valid one
+     */
+    private static function entries($file, int $maxUnpackedBytes = self::MAX_UNPACKED_BYTES): \Generator {
+        $gz = @gzopen(is_resource($file) ? stream_get_meta_data($file)['uri'] : $file, 'rb');
+        $line = $gz === false ? false : gzgets($gz, 4096);
+        if ($line === false) {
+            throw new \InvalidArgumentException('The file is not a valid (gzip-compressed) backup');
+        }
+        if (!str_ends_with($line, ",\"tables\":{\n")) {
+            // older backups: everything in one line
+            $limit = min($maxUnpackedBytes, self::MAX_UNPACKED_BYTES_AT_ONCE);
+            $json = $line . stream_get_contents($gz, $limit);
+            $data = strlen($json) > $limit ? null : json_decode($json, true);
+            unset($json);
+            if (!is_array($data['tables'] ?? null)) {
+                throw new \InvalidArgumentException('The file is not a backup of the club management app');
+            }
+            yield self::checkHead($data);
+            foreach ($data['tables'] as $table => $rows) {
+                if (!is_array($rows)) {
+                    throw new \InvalidArgumentException('Invalid table ' . $table);
+                }
+                yield [$table, null];
+                foreach ($rows as $row) {
+                    yield [$table, self::checkRow($row, $table)];
+                }
+            }
+            return;
+        }
+
+        yield self::checkHead(json_decode($line . '}}', true));
+        $table = null;
+        $bytes = 0;
+        // a damaged or incomplete gzip file ends before the last line
+        while (($line = gzgets($gz, self::MAX_LINE_BYTES)) !== false) {
+            $bytes += strlen($line);
+            if ($bytes > $maxUnpackedBytes) {
+                break;
+            }
+            $line = rtrim($line, ",\n");
+            if ($table === null && $line === '}}') {
+                return;
+            }
+            if ($table === null && preg_match('/^"([a-z_]+)":\[$/D', $line, $m) === 1) {
+                $table = $m[1];
+                yield [$table, null];
+            } elseif ($table !== null && $line === ']') {
+                $table = null;
+            } elseif ($table !== null) {
+                yield [$table, self::checkRow(json_decode($line, true), $table)];
+            } else {
+                break;
+            }
+        }
+        throw new \InvalidArgumentException('The backup is damaged, incomplete or too large');
+    }
+
+    private static function checkHead(mixed $head): array {
+        if (!is_array($head) || ($head['app'] ?? null) !== 'verein') {
+            throw new \InvalidArgumentException('The file is not a backup of the club management app');
+        }
+        return $head;
+    }
+
+    private static function checkRow(mixed $row, string $table): array {
+        if (!is_array($row) || $row === []) {
+            throw new \InvalidArgumentException('Invalid row in table ' . $table);
+        }
+        foreach ($row as $column => $value) {
+            if (!is_string($column) || preg_match('/^[a-z][a-z0-9_]*$/', $column) !== 1 || is_array($value) || is_object($value)) {
+                throw new \InvalidArgumentException('Invalid column in table ' . $table);
+            }
+        }
+        return $row;
     }
 
     /**
      * What a restore would change, for asking before it: per table the rows now and in the backup (null = the backup
      * leaves that table alone).
      *
-     * @param array{created: string, appVersion: string, tables: array<string, array>} $backup result of parse()
+     * @param array{created: string, appVersion: string, tables: array<string, int>} $backup result of parse()
      * @return array{created: string, appVersion: string, tables: array<int, array{table: string, now: int, backup: ?int}>}
      * @throws ValidationException if the backup comes from a newer version of the app (its columns may not exist here)
      */
@@ -302,7 +411,7 @@ class BackupService {
         $tables = [];
         foreach (self::TABLES as $table) {
             $kept = !$includeAdminTables && in_array($table, self::ADMIN_ONLY_TABLES, true);
-            $tables[] = ['table' => $table, 'now' => $now[$table], 'backup' => !$kept && isset($backup['tables'][$table]) ? count($backup['tables'][$table]) : null, 'kept' => $kept];
+            $tables[] = ['table' => $table, 'now' => $now[$table], 'backup' => $kept ? null : $backup['tables'][$table] ?? null, 'kept' => $kept];
         }
         return ['created' => $backup['created'], 'appVersion' => $backup['appVersion'], 'tables' => $tables];
     }
@@ -333,7 +442,7 @@ class BackupService {
      * Without $includeAdminTables (restore by someone who is not a Nextcloud administrator) the tables in
      * ADMIN_ONLY_TABLES keep their current content.
      *
-     * @param array{tables: array<string, array<int, array<string, mixed>>>} $backup result of parse()
+     * @param array{created: string, tables: array<string, int>, file: string|resource} $backup result of parse()
      * @return array{safetyBackup: string, tables: array<string, int>}
      */
     public function restore(array $backup, ?string $byUser = null, bool $includeAdminTables = true): array {
@@ -346,15 +455,17 @@ class BackupService {
         $this->db->beginTransaction();
         try {
             // afterwards the same id can be another club, whose payments must not go to the previous one's Mollie account
-            foreach ($this->dumpTable('verein_clubs') as $club) {
+            foreach ($this->rows('verein_clubs') as $club) {
                 $this->mollieKeys?->forget((int)$club['id']);
             }
             foreach ($present as $table) {
                 $qb = $this->db->getQueryBuilder();
                 $qb->delete($table)->executeStatement();
             }
-            foreach ($present as $table) {
-                foreach ($backup['tables'][$table] as $row) {
+            $entries = self::entries($backup['file']);
+            for ($entries->next(); $entries->valid(); $entries->next()) {
+                [$table, $row] = $entries->current();
+                if ($row !== null && in_array($table, $present, true)) {
                     $this->insertRow($table, $row);
                 }
             }
@@ -371,11 +482,7 @@ class BackupService {
             'created' => $backup['created'] ?? '', 'user' => $byUser, 'safetyBackup' => $safety['name'],
         ]);
 
-        $counts = [];
-        foreach ($present as $table) {
-            $counts[$table] = count($backup['tables'][$table]);
-        }
-        return ['safetyBackup' => $safety['name'], 'tables' => $counts];
+        return ['safetyBackup' => $safety['name'], 'tables' => array_intersect_key($backup['tables'], array_flip($present))];
     }
 
     private function insertRow(string $table, array $row): void {
@@ -416,13 +523,30 @@ class BackupService {
         }
     }
 
-    private function dumpTable(string $table): array {
-        $qb = $this->db->getQueryBuilder();
-        $qb->select('*')->from($table);
-        $result = $qb->executeQuery();
-        $rows = $result->fetchAll();
-        $result->closeCursor();
-        return $rows;
+    /** @return \Generator<array<string, mixed>> all rows of the table, read in pages */
+    private function rows(string $table): \Generator {
+        $last = 0;
+        do {
+            $qb = $this->db->getQueryBuilder();
+            $qb->select('*')->from($table)
+                ->where($qb->expr()->gt('id', $qb->createNamedParameter($last, IQueryBuilder::PARAM_INT)))
+                ->orderBy('id')
+                ->setMaxResults(self::PAGE);
+            $result = $qb->executeQuery();
+            $rows = $result->fetchAll();
+            $result->closeCursor();
+            yield from $rows;
+            $last = (int)(end($rows)['id'] ?? 0);
+        } while (count($rows) === self::PAGE);
+    }
+
+    /** @return resource an empty temporary file that disappears with its handle */
+    private static function tmpFile() {
+        $tmp = tmpfile();
+        if ($tmp === false) {
+            throw new \RuntimeException('No temporary file could be created');
+        }
+        return $tmp;
     }
 
     private function folder(): ISimpleFolder {

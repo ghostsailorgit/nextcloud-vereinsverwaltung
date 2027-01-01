@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Sicherung mit vielen Fotos:** Ab etwa 1.800 Mitgliederfotos brauchte die Sicherung mehr Speicher, als Nextcloud üblicherweise erlaubt, und schlug fehl. Sichern, Wiederherstellen und Herunterladen arbeiten jetzt stückweise und brauchen unabhängig von der Größe wenig Speicher. Ältere Sicherungen lassen sich weiter einspielen.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

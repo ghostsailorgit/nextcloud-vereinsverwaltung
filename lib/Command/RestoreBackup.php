@@ -35,8 +35,7 @@ class RestoreBackup extends Command {
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
         try {
-            $raw = $this->backups->readBackup((string)$input->getArgument('backup'));
-            $backup = BackupService::parse($raw);
+            $backup = $this->backups->readBackup((string)$input->getArgument('backup'));
         } catch (NotFoundException | \InvalidArgumentException $e) {
             $output->writeln('<error>' . $e->getMessage() . '</error>');
             return Command::FAILURE;
@@ -46,7 +45,7 @@ class RestoreBackup extends Command {
         $output->writeln('Backup of ' . $backup['created'] . ' (app version ' . $backup['appVersion'] . ')');
         $output->writeln(sprintf('%-24s %10s %10s', 'Table', 'now', 'backup'));
         foreach (BackupService::TABLES as $table) {
-            $inBackup = isset($backup['tables'][$table]) ? (string)count($backup['tables'][$table]) : '- (bleibt)';
+            $inBackup = (string)($backup['tables'][$table] ?? '- (kept)');
             $output->writeln(sprintf('%-24s %10d %10s', $table, $current[$table], $inBackup));
         }
         $output->writeln('');
