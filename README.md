@@ -10,15 +10,16 @@ Eine Nextcloud-App, mit der ein oder mehrere Vereine ihre **Mitglieder, Beiträg
 - **Mitglieder:** Stammdaten, Funktion (Mitglied, Kassierer, Vorstand), Ein- und Austritt, Gründungsmitglied, verstorben, Suche und Filter, **Import aus CSV** (auch aus Excel) mit Vorschau und Dubletten-Erkennung. Mitglieder lassen sich **deaktivieren**: Sie werden dann nicht mehr für Beiträge und Lastschriften berücksichtigt und erscheinen nicht mehr im Kalender.
 - **Beiträge:** Beitragskategorien je Verein (auch beitragsfrei), **Beitragslauf** mit Vorschau (wiederholbar, ohne doppelte Beiträge, wahlweise anteilig bei Eintritt im laufenden Jahr), einzelne Beiträge, Status offen/bezahlt/überfällig, **Mahnwesen** mit drei Stufen, freiwillige **Vorabankündigung** des SEPA-Einzugs per E-Mail, Mahnschreiben per E-Mail (über den in Nextcloud eingerichteten Mailserver) oder als PDF. Gruppen können einen eigenen Beitrag haben, etwa für Abteilungen, der zusätzlich anfällt und in derselben Lastschrift eingezogen wird.
 - **SEPA-Lastschrift** (pain.008.001.02 oder .08) je Verein und Bankkonto, mit Mandatsverwaltung (Referenz, Unterschriftsdatum, unterschriebenes Mandat als Datei in Nextcloud). Beiträge, die sich nicht einziehen lassen (keine IBAN, kein Mandat), werden mit Grund gemeldet statt still übersprungen. Nach dem Einreichen bei der Bank lassen sich genau die exportierten Beiträge als bezahlt markieren.
+- **Online-Zahlung** (freiwillig, über [Mollie](https://www.mollie.com) mit eigenem Schlüssel je Verein): Zahlungslinks per E-Mail, bezahlte Beiträge werden automatisch verbucht und nicht noch einmal per SEPA eingezogen. Mitglieder können unter „Meine Daten“ selbst zahlen, vorzeitig verlängern und, wenn der Verein es einschaltet, spenden.
 - **Buchhaltung:** Die App führt keine Finanzbuchhaltung. Die Buchungsübersicht je Einzug (CSV, ohne Namen) hilft, die Sammelgutschrift aufzuteilen. Für die Buchhaltung selbst gibt es die App [Vereinsbuchhaltung](https://apps.nextcloud.com/apps/vereinsbuchhaltung) eines anderen Entwicklers; wer sie zusammen mit dieser App nutzt, lässt dort das Beitragsmodul am besten aus, damit Mitglieder und SEPA nicht doppelt gepflegt werden.
 - **Rechte je Verein.** Wer im Vorstand des einen Vereins ist, sieht den anderen Verein nicht. Rechte lassen sich per Rolle vergeben oder **automatisch aus der Vereinsfunktion** ableiten (das Mitglied ist mit seinem Nextcloud-Konto verknüpft).
-- **Meine Daten:** Jedes verknüpfte Mitglied sieht seine eigenen Daten und Beiträge und kann sie als JSON herunterladen (nur lesend).
+- **Meine Daten:** Jedes verknüpfte Mitglied sieht seine eigenen Daten und Beiträge und kann sie als JSON herunterladen (nur lesend; ausgenommen die Online-Zahlung).
 - **Kalender:** Pro Verein ein Kalender „Vereinstermine“ mit Geburtstagen und Vereinsjubiläen, den die Mitglieder ausgewählter Nextcloud-Gruppen automatisch in ihrer Kalender-App und auf dem Handy sehen (nur lesend, nie öffentlich). Er wird bei jedem Abruf aus den Mitgliederdaten erzeugt – es gibt keine zweite Kopie der Geburtsdaten.
 - **Adressbuch:** Pro Verein ein Adressbuch „Mitglieder“ mit Name, E-Mail und Telefon der aktiven Mitglieder (Adresse und Geburtsdatum nur auf Wunsch), das die Mitglieder ausgewählter Nextcloud-Gruppen in der Kontakte-App, in Thunderbird und auf dem Handy sehen (nur lesend, nie öffentlich). Funktion, Amt und Gruppen im Verein sind als Kategorien enthalten, z. B. für E-Mails an alle Trainer. Wie der Kalender entsteht es bei jedem Abruf aus den Mitgliederdaten und ist immer aktuell.
 - **Export** als CSV und PDF, **Statistik** auf der Startseite.
-- **Sicherung und Änderungsprotokoll:** tägliche automatische Sicherung aller Vereinsdaten (30 Tage), Wiederherstellung per `occ`; ein Änderungsprotokoll (Reiter „Protokoll“) erfasst, wer was geändert hat, ohne personenbezogene Inhalte im Klartext.
+- **Sicherung und Änderungsprotokoll:** tägliche automatische Sicherung aller Vereinsdaten (30 Tage), Wiederherstellung im Reiter „Verein“ oder per `occ`; ein Änderungsprotokoll (Reiter „Protokoll“) erfasst, wer was geändert hat, ohne personenbezogene Inhalte im Klartext.
 
-Nicht enthalten: Buchhaltung, Online-Beitritt, Serienbriefe, Versand von E-Mails. Die App ist auf Deutsch, Englisch, Niederländisch und Französisch verfügbar.
+Nicht enthalten: Buchhaltung, Online-Beitritt, Serienbriefe und Rundmails. Die App ist auf Deutsch, Englisch, Niederländisch und Französisch verfügbar.
 
 ## Voraussetzungen
 
@@ -42,7 +43,7 @@ Der Ordner muss `verein` heißen. Nach dem Einschalten erscheint der Eintrag „
 
 1. Als Nextcloud-Administrator im Reiter **Verein** den Verein anlegen, Vereinsdaten und Bankkonto (IBAN, BIC, Gläubiger-ID) eintragen.
 2. **Beitragskategorien** anlegen und eine als Standard festlegen.
-3. **Mitglieder** anlegen (einen Import aus Dateien gibt es noch nicht). Für den Lastschrifteinzug pro Mitglied IBAN und Mandat (Unterschriftsdatum) erfassen.
+3. **Mitglieder** anlegen oder aus einer CSV-Datei importieren (auch aus Excel, mit Vorschau). Für den Lastschrifteinzug pro Mitglied IBAN und Mandat (Unterschriftsdatum) erfassen.
 4. Im Reiter **Finanzen** einen **Beitragslauf** starten, dann im Reiter **SEPA-Export** die Lastschriftdatei erzeugen.
 5. Vorstandsmitglieder mit ihrem Nextcloud-Konto verknüpfen und im Reiter **Verein** unter „Automatische Rechte“ festlegen, welche Rechte welche Vereinsfunktion bekommt.
 
@@ -56,7 +57,7 @@ Der Ordner muss `verein` heißen. Nach dem Einschalten erscheint der Eintrag „
 
 ## Datenschutz
 
-Die App verarbeitet personenbezogene Daten (Anschrift, Geburtsdatum, Bankverbindung). Verantwortlich ist der Verein bzw. der Betreiber der Nextcloud: Zugriffsrechte, Aufbewahrung, Auftragsverarbeitung und Verzeichnis der Verarbeitungstätigkeiten gehören zu Ihren Pflichten. Die App hilft dabei mit Rechten je Verein, einer Selbstauskunft, einem Datenexport durch den Administrator, einem Änderungsprotokoll ohne Klartext bei personenbezogenen Feldern und Sicherungen. „Aus Verein entfernen“ löscht eine Person samt ihren Beiträgen; eine Person lässt sich außerdem anonymisieren statt löschen (Name, Anschrift, IBAN usw. werden durch Platzhalter ersetzt, Beiträge und SEPA-Historie bleiben zuordenbar) - erst möglich, wenn sie überall ausgetreten oder verstorben ist. Das Änderungsprotokoll behält Einträge zu Personen bis zu 10 Jahre. Die Sicherungen enthalten alle Vereinsdaten und sind wie die Datenbank selbst zu schützen.
+Die App verarbeitet personenbezogene Daten (Anschrift, Geburtsdatum, Bankverbindung). Verantwortlich ist der Verein bzw. der Betreiber der Nextcloud: Zugriffsrechte, Aufbewahrung, Auftragsverarbeitung und Verzeichnis der Verarbeitungstätigkeiten gehören zu Ihren Pflichten. Die App hilft dabei mit Rechten je Verein, einer Selbstauskunft, einem Datenexport durch den Administrator, einem Änderungsprotokoll ohne Klartext bei personenbezogenen Feldern und Sicherungen. „Aus Verein entfernen“ löscht die Mitgliedschaft, und die Person, wenn sie in keinem anderen Verein ist; ihre Beiträge bleiben mit dem Namen als Nachweis erhalten; eine Person lässt sich außerdem anonymisieren statt löschen (Name, Anschrift, IBAN usw. werden durch Platzhalter ersetzt, Beiträge und SEPA-Historie bleiben zuordenbar) - erst möglich, wenn sie überall ausgetreten oder verstorben ist. Das Änderungsprotokoll behält Einträge zu Personen bis zu 10 Jahre. Die Sicherungen enthalten alle Vereinsdaten und sind wie die Datenbank selbst zu schützen.
 
 ## Unterstützen
 
