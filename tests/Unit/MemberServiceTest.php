@@ -64,6 +64,40 @@ class MemberServiceTest extends TestCase {
         $this->service->create(1, ['name' => 'Neu', 'memberNumber' => ' a-12 ']);
     }
 
+    /** Two people saving the same number at once: the second has to wait until the first is done, then sees the number. */
+    public function testTheClubIsLockedBeforeTheNumbersAreCompared(): void {
+        $calls = [];
+        $this->clubs->method('lockForUpdate')->willReturnCallback(function () use (&$calls): void {
+            $calls[] = 'lock club';
+        });
+        $this->memberships->method('lockForUpdate')->willReturnCallback(function () use (&$calls): void {
+            $calls[] = 'lock membership';
+        });
+        $this->memberships->method('findByClub')->willReturnCallback(function () use (&$calls): array {
+            $calls[] = 'compare';
+            return [$this->numbered(7, 1, '12')];
+        });
+        $this->members->method('find')->willReturn(new Member());
+        $this->members->method('findInClub')->willReturn(new Member());
+        $service = new MemberService($this->members, $this->memberships, $this->fees, $this->clubs, $this->userManager, $this->feeRates,
+            db: $this->createMock(\OCP\IDBConnection::class));
+        $actions = [
+            'create' => fn (array $data) => $service->create(1, $data),
+            'attach' => fn (array $data) => $service->attachExisting(1, 8, $data),
+            // the club first, as everywhere else, so that two requests cannot block each other
+            'update' => fn (array $data) => $service->update(1, 8, $data),
+        ];
+        foreach ($actions as $case => $action) {
+            $calls = [];
+            try {
+                $action(['name' => 'Neu', 'memberNumber' => '12']);
+                $this->fail($case);
+            } catch (\OCA\Verein\Exception\ValidationException) {
+                $this->assertSame($case === 'update' ? ['lock club', 'lock membership', 'compare'] : ['lock club', 'compare'], $calls, $case);
+            }
+        }
+    }
+
     public function testAMemberMayKeepTheirOwnNumberAndTooLongIsRefused(): void {
         $this->memberships->method('findByClub')->willReturn([$this->numbered(7, 1, '12')]);
         $check = new \ReflectionMethod(\OCA\Verein\Service\MemberService::class, 'checkMemberNumber');

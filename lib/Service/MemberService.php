@@ -133,6 +133,7 @@ class MemberService {
     }
 
     private function doCreate(int $clubId, array $data): Member {
+        $this->lockNumbers($clubId, $data);
         $this->clubMapper->find($clubId);
         // before anything is written: a refused number must not leave a person without membership behind
         $this->checkMemberNumber($clubId, $data, null);
@@ -162,6 +163,11 @@ class MemberService {
      * @throws ValidationException if the person is already a member
      */
     public function attachExisting(int $clubId, int $memberId, array $data): Member {
+        return $this->atomically(fn () => $this->doAttach($clubId, $memberId, $data));
+    }
+
+    private function doAttach(int $clubId, int $memberId, array $data): Member {
+        $this->lockNumbers($clubId, $data);
         $this->clubMapper->find($clubId);
         $member = $this->mapper->find($memberId);
         $this->checkMemberNumber($clubId, $data, $memberId);
@@ -197,6 +203,7 @@ class MemberService {
     }
 
     private function doUpdate(int $clubId, int $id, array $data, ?string $expectedRevision): Member {
+        $this->lockNumbers($clubId, $data);
         $member = $this->lockAndCheck($clubId, $id, $expectedRevision);
         $this->checkMemberNumber($clubId, $data, $id);
         $data = $this->normaliseOffice($clubId, $data);
@@ -529,6 +536,13 @@ class MemberService {
     private static function memberNumber(mixed $value): ?string {
         $number = is_scalar($value) ? trim((string)$value) : '';
         return $number === '' ? null : $number;
+    }
+
+    /** Two requests at once must not both find the same number free. Before any other lock, as everywhere else. */
+    private function lockNumbers(int $clubId, array $data): void {
+        if ($this->db !== null && self::memberNumber($data['memberNumber'] ?? null) !== null) {
+            $this->clubMapper->lockForUpdate($clubId);
+        }
     }
 
     /**

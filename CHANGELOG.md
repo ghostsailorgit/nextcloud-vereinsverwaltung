@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Mitgliedsnummer doppelt vergeben:** Speicherten zwei Personen im selben Moment Mitglieder mit derselben Nummer, konnten beide sie bekommen. Die Prüfung sperrt den Verein jetzt kurz, wie Beitragslauf und SEPA-Export.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu
