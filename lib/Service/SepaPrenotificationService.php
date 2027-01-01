@@ -47,10 +47,11 @@ class SepaPrenotificationService {
     }
 
     /**
+     * @param int[]|null $memberIds only these members of the collection (the UI sends in parts), null = all
      * @return array{sent: array, withoutEmail: array, failed: array, collectionDate: string}
      * @throws ValidationException
      */
-    public function send(int $clubId, ?int $accountId = null, ?string $collectionDate = null): array {
+    public function send(int $clubId, ?int $accountId = null, ?string $collectionDate = null, ?array $memberIds = null): array {
         $club = $this->clubs->find($clubId);
         $preview = $this->sepa->previewSepaExport($clubId, $accountId, $collectionDate);
         if ($preview['transactions'] === []) {
@@ -62,7 +63,9 @@ class SepaPrenotificationService {
 
         $byMember = [];
         foreach ($preview['transactions'] as $txn) {
-            $byMember[$txn['memberId']][] = $txn;
+            if ($memberIds === null || in_array($txn['memberId'], $memberIds, true)) {
+                $byMember[$txn['memberId']][] = $txn;
+            }
         }
         $members = [];
         foreach ($this->members->findByClub($clubId) as $member) {

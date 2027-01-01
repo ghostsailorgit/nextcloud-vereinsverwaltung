@@ -89,6 +89,17 @@ class SepaPrenotificationServiceTest extends TestCase {
         $this->assertStringNotContainsString('DE89370400440532013000', $text, 'never the whole IBAN in an email');
     }
 
+    public function testOnlyTheGivenMembersSoThatALongListCanGoOutInParts(): void {
+        $transactions = [$this->txn(7, 60.0, 'Beitrag 2026'), $this->txn(8, 30.0, 'Beitrag 2026', 'M3-8'), $this->txn(9, 30.0, 'Beitrag 2026', 'M3-9')];
+
+        // 99 is not part of the collection
+        $result = $this->service($transactions)->send(3, 1, '2026-04-25', [7, 8, 99]);
+
+        $this->assertSame(['erika@example.org'], array_keys($this->sentMails));
+        $this->assertSame([8], array_column($result['withoutEmail'], 'memberId'));
+        $this->assertSame([], $result['failed']);
+    }
+
     public function testNeedsACreditorId(): void {
         $this->expectException(ValidationException::class);
         $this->service([$this->txn(7, 60.0, 'Beitrag 2026')], '')->send(3, 1, '2026-04-25');

@@ -4,6 +4,13 @@ Alle wichtigen Änderungen dieser App. Das Format folgt [Keep a Changelog](https
 
 ---
 
+## [Unveröffentlicht]
+
+### 🐛 Behoben
+- **Viele Mahnungen per E-Mail:** Dauerte der Versand länger, als der Server erlaubt, hieß es, keine E-Mail sei verschickt worden, und alle Schreiben landeten zusätzlich im PDF. Mahnschreiben und Vorabankündigungen gehen jetzt in Gruppen von 20 Personen hinaus. Bei einem Abbruch bleiben die verschickten verschickt, nur der Rest kommt ins PDF oder wird mit Namen genannt.
+
+---
+
 ## [1.32.0] - 2026-12-31
 
 ### ✨ Neu

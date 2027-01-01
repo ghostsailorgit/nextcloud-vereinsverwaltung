@@ -620,7 +620,6 @@
         "The link is still being created. Please try again later.": "De link wordt nog aangemaakt. Probeer het later opnieuw.",
         "The Nextcloud account does not exist": "Het Nextcloud-account bestaat niet",
         "The Nextcloud account is already linked to %s": "Het Nextcloud-account is al gekoppeld aan %s",
-        "The advance notice could not be sent": "De voorafgaande kennisgeving kon niet worden verstuurd",
         "The age a member has reached on this day of the fee year sets the fee. The annual fee run reports members without a date of birth instead of charging them.": "De leeftijd die een lid op deze dag van het lidgeldjaar bereikt heeft, bepaalt het lidgeld. De lidgeldronde meldt leden zonder geboortedatum in plaats van hun lidgeld aan te rekenen.",
         "The age tiers are invalid": "De leeftijdsschijven zijn ongeldig",
         "The audit log could not be loaded": "Het logboek kon niet worden geladen",
@@ -644,7 +643,6 @@
         "The description of the group is too long": "De beschrijving van de groep is te lang",
         "The email could not be sent. The reason is in the Nextcloud log.": "De e-mail kon niet worden verstuurd. De reden staat in het Nextcloud-logboek.",
         "The emails are sent through the mail server set up in Nextcloud (Administration settings → Basic settings).": "De e-mails worden verstuurd via de mailserver die in Nextcloud is ingesteld (Beheerinstellingen → Basisinstellingen).",
-        "The emails could not be sent – all letters are in the PDF instead.": "De e-mails konden niet worden verstuurd – alle brieven staan in plaats daarvan in de PDF.",
         "The export uses the same date.": "De export gebruikt dezelfde datum.",
         "The federation code must consist of digits": "De federatiecode mag alleen uit cijfers bestaan",
         "The fee category belongs to another club": "De lidgeldcategorie hoort bij een andere vereniging",
@@ -1391,7 +1389,13 @@
         "Donations dropped, please check at Mollie whether they were paid: {ids}": "Giften verworpen, controleer bij Mollie of ze betaald zijn: {ids}",
         "Unpaid donations: {count}": "Onbetaalde giften: {count}",
         "Discard donations": "Giften verwerpen",
-        "unpaid donation discarded": "onbetaalde gift verworpen"
+        "unpaid donation discarded": "onbetaalde gift verworpen",
+        "Sending stopped ({reason}). The remaining letters are in the PDF instead.": "Het verzenden is afgebroken ({reason}). De overige brieven staan in plaats daarvan in de PDF.",
+        "Sending stopped ({reason}). Sending again only reaches members without a confirmed advance notice.": "Het verzenden is afgebroken ({reason}). Opnieuw verzenden bereikt alleen leden zonder bevestigde voorafgaande kennisgeving.",
+        "_For %n of them it is unclear whether the email was sent._::_For %n of them it is unclear whether the emails were sent._": [
+            "Voor %n daarvan is niet duidelijk of de e-mail is verstuurd.",
+            "Voor %n daarvan is niet duidelijk of de e-mails zijn verstuurd."
+        ]
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

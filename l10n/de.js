@@ -621,7 +621,6 @@ OC.L10N.register(
         "The link is still being created. Please try again later.": "Der Link wird gerade erst angelegt. Bitte später erneut versuchen.",
         "The Nextcloud account does not exist": "Das Nextcloud-Konto existiert nicht",
         "The Nextcloud account is already linked to %s": "Das Nextcloud-Konto ist bereits mit %s verknüpft",
-        "The advance notice could not be sent": "Die Vorabankündigung konnte nicht verschickt werden",
         "The age a member has reached on this day of the fee year sets the fee. The annual fee run reports members without a date of birth instead of charging them.": "Maßgeblich ist das Alter, das ein Mitglied an diesem Tag des Beitragsjahres erreicht hat. Mitglieder ohne Geburtsdatum meldet der Beitragslauf, statt ihnen einen Beitrag zu berechnen.",
         "The age tiers are invalid": "Die Altersstufen sind ungültig",
         "The audit log could not be loaded": "Protokoll konnte nicht geladen werden",
@@ -645,7 +644,6 @@ OC.L10N.register(
         "The description of the group is too long": "Die Beschreibung der Gruppe ist zu lang",
         "The email could not be sent. The reason is in the Nextcloud log.": "Die E-Mail konnte nicht gesendet werden. Der Grund steht im Nextcloud-Protokoll.",
         "The emails are sent through the mail server set up in Nextcloud (Administration settings → Basic settings).": "Die E-Mails gehen über den in Nextcloud eingerichteten Mailserver (Verwaltungseinstellungen → Grundeinstellungen).",
-        "The emails could not be sent – all letters are in the PDF instead.": "Die E-Mails konnten nicht verschickt werden – alle Schreiben sind stattdessen im PDF.",
         "The export uses the same date.": "Der Export nutzt dasselbe Datum.",
         "The federation code must consist of digits": "Der Verbandscode darf nur aus Ziffern bestehen",
         "The fee category belongs to another club": "Die Beitragskategorie gehört zu einem anderen Verein",
@@ -1391,7 +1389,13 @@ OC.L10N.register(
         "Donations dropped, please check at Mollie whether they were paid: {ids}": "Spenden verworfen, bitte bei Mollie nachsehen, ob sie bezahlt wurden: {ids}",
         "Unpaid donations: {count}": "Unbezahlte Spenden: {count}",
         "Discard donations": "Spenden verwerfen",
-        "unpaid donation discarded": "unbezahlte Spende verworfen"
+        "unpaid donation discarded": "unbezahlte Spende verworfen",
+        "Sending stopped ({reason}). The remaining letters are in the PDF instead.": "Der Versand wurde abgebrochen ({reason}). Die übrigen Schreiben sind stattdessen im PDF.",
+        "Sending stopped ({reason}). Sending again only reaches members without a confirmed advance notice.": "Der Versand wurde abgebrochen ({reason}). Erneutes Senden erreicht nur Mitglieder ohne bestätigte Vorabankündigung.",
+        "_For %n of them it is unclear whether the email was sent._::_For %n of them it is unclear whether the emails were sent._": [
+            "Bei %n davon ist unklar, ob die E-Mail verschickt wurde.",
+            "Bei %n davon ist unklar, ob die E-Mails verschickt wurden."
+        ]
     },
     "nplurals=2; plural=(n != 1);"
 );

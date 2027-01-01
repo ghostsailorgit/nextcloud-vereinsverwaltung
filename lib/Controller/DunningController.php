@@ -70,7 +70,7 @@ class DunningController extends Controller {
      * @NoAdminRequired
      */
     #[RequirePermission('verein.finance.write')]
-    #[UserRateLimit(limit: 20, period: 3600)]
+    #[UserRateLimit(limit: 100, period: 3600)]
     public function send(): JSONResponse {
         try {
             $result = $this->mail->send($this->clubId(), $this->feeIds(), (int)$this->request->getParam('deadlineDays', 14));

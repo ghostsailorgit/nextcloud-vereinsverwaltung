@@ -98,6 +98,7 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import { t, n } from '@nextcloud/l10n'
 import { formatMoney } from '../format'
 import { api } from '../api'
+import { sendInBatches } from '../batches'
 import { confirmAction } from '../confirm'
 import { extractErrorMessage } from '../errorMessage'
 
@@ -192,29 +193,33 @@ export default {
       lastFeeIds.value = result.feeIds
       let printIds = result.feeIds
       if (emails) {
-        printIds = await sendEmails(result.feeIds)
+        printIds = await sendEmails(result.included)
       }
       if (printIds.length) {
         await download(printIds)
       }
     }
 
-    // returns the fee ids whose letters still have to be printed (no address, or the email failed)
-    const sendEmails = async (feeIds) => {
+    // returns the fee ids whose letters still have to be printed (no address, the email failed or sending broke off)
+    const sendEmails = async (letters) => {
       busy.value = true
-      try {
-        const r = (await api.post('dunning/send', { feeIds: feeIds.join(','), deadlineDays: deadlineDays.value })).data
-        if (r.sent.length) showSuccess(n('verein', '%n letter sent by email', '%n letters sent by email', r.sent.length))
-        if (r.failed.length) {
-          showError(n('verein', '%n email could not be sent – the letter is in the PDF instead. The Nextcloud administrator can check the mail server settings and the log.', '%n emails could not be sent – the letters are in the PDF instead. The Nextcloud administrator can check the mail server settings and the log.', r.failed.length))
-        }
-        return r.printFeeIds
-      } catch (error) {
-        showError(extractErrorMessage(error, t('verein', 'The emails could not be sent – all letters are in the PDF instead.')))
-        return feeIds
-      } finally {
-        busy.value = false
+      const feeIds = (part) => part.flatMap(letter => letter.fees.map(fee => fee.id))
+      // whole letters, so that nobody gets several emails
+      const { results, rest, unsure, error } = await sendInBatches(letters, async (part) =>
+        (await api.post('dunning/send', { feeIds: feeIds(part).join(','), deadlineDays: deadlineDays.value })).data)
+      busy.value = false
+      const sent = results.reduce((sum, r) => sum + r.sent.length, 0)
+      const failed = results.reduce((sum, r) => sum + r.failed.length, 0)
+      if (sent) showSuccess(n('verein', '%n letter sent by email', '%n letters sent by email', sent))
+      if (failed) {
+        showError(n('verein', '%n email could not be sent – the letter is in the PDF instead. The Nextcloud administrator can check the mail server settings and the log.', '%n emails could not be sent – the letters are in the PDF instead. The Nextcloud administrator can check the mail server settings and the log.', failed))
       }
+      if (error) {
+        let message = t('verein', 'Sending stopped ({reason}). The remaining letters are in the PDF instead.', { reason: extractErrorMessage(error, '') })
+        if (unsure) message += ' ' + n('verein', 'For %n of them it is unclear whether the email was sent.', 'For %n of them it is unclear whether the emails were sent.', unsure)
+        showError(message)
+      }
+      return [...results.flatMap(r => r.printFeeIds), ...feeIds(rest)]
     }
 
     const money = formatMoney

@@ -216,6 +216,7 @@ import { absoluteUrl as generateUrl } from '../absoluteUrl'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 import { extractErrorMessage } from '../errorMessage'
 import { api } from '../api'
+import { sendInBatches } from '../batches'
 import { confirmAction } from '../confirm'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -255,8 +256,13 @@ export default {
       return this.accounts.find(a => a.id === this.accountId) || null
     },
     membersWithEmail() {
-      const ids = new Set((this.previewData?.transactions || []).filter(t => t.hasEmail).map(t => t.memberId))
-      return ids.size
+      return this.toNotify.filter(m => m.hasEmail).length
+    },
+    // without those already notified, so that sending again after a failure reaches nobody twice
+    toNotify() {
+      const sent = new Set((this.noticeResult?.sent || []).map(m => m.memberId))
+      const members = new Map((this.previewData?.transactions || []).map(tx => [tx.memberId, { memberId: tx.memberId, name: tx.memberName, hasEmail: tx.hasEmail }]))
+      return [...members.values()].filter(m => !sent.has(m.memberId))
     },
     bookingGroups() {
       const groups = []
@@ -329,17 +335,23 @@ export default {
       const date = formatDate(this.previewData.collectionDate)
       if (!(await confirmAction(t('verein', 'Advance notice'), n('verein', 'Send an advance notice of the collection on {date} to %n member by email?', 'Send an advance notice of the collection on {date} to %n members by email?', this.membersWithEmail, { date }), { labelConfirm: t('verein', 'Send'), severity: 'warning' }))) return
       this.noticeBusy = true
-      try {
-        const res = (await axios.post(generateUrl('/apps/verein/sepa/notice'), this.requestParams())).data
-        this.noticeResult = res
-        // the file must be collected on the announced date, also after a reload of the preview
-        this.collectionDate = res.collectionDate
-        if (res.sent.length) showSuccess(n('verein', '%n advance notice sent', '%n advance notices sent', res.sent.length))
-        if (res.failed.length) showError(n('verein', '%n email could not be sent. The Nextcloud administrator can check the mail server settings and the log.', '%n emails could not be sent. The Nextcloud administrator can check the mail server settings and the log.', res.failed.length))
-      } catch (error) {
-        showError(extractErrorMessage(error, t('verein', 'The advance notice could not be sent')))
-      } finally {
-        this.noticeBusy = false
+      // everyone is told the previewed date, also if sending runs past midnight
+      const params = { ...this.requestParams(), collectionDate: this.previewData.collectionDate }
+      const earlier = this.noticeResult?.sent || []
+      const { results, rest, unsure, error } = await sendInBatches(this.toNotify, async (part) =>
+        (await axios.post(generateUrl('/apps/verein/sepa/notice'), { ...params, memberIds: part.map(m => m.memberId).join(',') })).data)
+      this.noticeBusy = false
+      const sent = results.flatMap(r => r.sent)
+      const failed = results.flatMap(r => r.failed)
+      this.noticeResult = { sent: [...earlier, ...sent], withoutEmail: results.flatMap(r => r.withoutEmail), failed: [...failed, ...rest], collectionDate: params.collectionDate }
+      // the file must be collected on the announced date, also after a reload of the preview
+      this.collectionDate = params.collectionDate
+      if (sent.length) showSuccess(n('verein', '%n advance notice sent', '%n advance notices sent', sent.length))
+      if (failed.length) showError(n('verein', '%n email could not be sent. The Nextcloud administrator can check the mail server settings and the log.', '%n emails could not be sent. The Nextcloud administrator can check the mail server settings and the log.', failed.length))
+      if (error) {
+        let message = t('verein', 'Sending stopped ({reason}). Sending again only reaches members without a confirmed advance notice.', { reason: extractErrorMessage(error, '') })
+        if (unsure) message += ' ' + n('verein', 'For %n of them it is unclear whether the email was sent.', 'For %n of them it is unclear whether the emails were sent.', unsure)
+        showError(message)
       }
     },
     async preview() {

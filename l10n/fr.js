@@ -621,7 +621,6 @@ OC.L10N.register(
         "The link is still being created. Please try again later.": "Le lien est encore en cours de création. Veuillez réessayer plus tard.",
         "The Nextcloud account does not exist": "Le compte Nextcloud n’existe pas",
         "The Nextcloud account is already linked to %s": "Le compte Nextcloud est déjà lié à %s",
-        "The advance notice could not be sent": "La notification préalable n’a pas pu être envoyée",
         "The age a member has reached on this day of the fee year sets the fee. The annual fee run reports members without a date of birth instead of charging them.": "L’âge atteint par un membre à ce jour de l’année de cotisation détermine la cotisation. L’appel de cotisations signale les membres sans date de naissance au lieu de leur facturer une cotisation.",
         "The age tiers are invalid": "Les tranches d’âge ne sont pas valides",
         "The audit log could not be loaded": "Le journal des modifications n’a pas pu être chargé",
@@ -645,7 +644,6 @@ OC.L10N.register(
         "The description of the group is too long": "La description du groupe est trop longue",
         "The email could not be sent. The reason is in the Nextcloud log.": "L’e-mail n’a pas pu être envoyé. La raison figure dans le journal de Nextcloud.",
         "The emails are sent through the mail server set up in Nextcloud (Administration settings → Basic settings).": "Les e-mails sont envoyés via le serveur de messagerie configuré dans Nextcloud (Paramètres d’administration → Paramètres de base).",
-        "The emails could not be sent – all letters are in the PDF instead.": "Les e-mails n’ont pas pu être envoyés – toutes les lettres se trouvent dans le PDF.",
         "The export uses the same date.": "L’export utilise la même date.",
         "The federation code must consist of digits": "Le code de fédération doit être composé de chiffres",
         "The fee category belongs to another club": "La catégorie de cotisation appartient à une autre association",
@@ -1392,7 +1390,13 @@ OC.L10N.register(
         "Donations dropped, please check at Mollie whether they were paid: {ids}": "Dons abandonnés, vérifiez chez Mollie s’ils ont été payés : {ids}",
         "Unpaid donations: {count}": "Dons non payés : {count}",
         "Discard donations": "Abandonner les dons",
-        "unpaid donation discarded": "don non payé abandonné"
+        "unpaid donation discarded": "don non payé abandonné",
+        "Sending stopped ({reason}). The remaining letters are in the PDF instead.": "L’envoi a été interrompu ({reason}). Les lettres restantes se trouvent dans le PDF.",
+        "Sending stopped ({reason}). Sending again only reaches members without a confirmed advance notice.": "L’envoi a été interrompu ({reason}). Un nouvel envoi n’atteint que les membres sans notification préalable confirmée.",
+        "_For %n of them it is unclear whether the email was sent._::_For %n of them it is unclear whether the emails were sent._": [
+            "Pour %n destinataire, on ne sait pas si l’e-mail a été envoyé.",
+            "Pour %n destinataires, on ne sait pas si les e-mails ont été envoyés."
+        ]
     },
     "nplurals=2; plural=(n > 1);"
 );

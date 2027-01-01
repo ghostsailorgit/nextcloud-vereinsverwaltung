@@ -229,6 +229,10 @@ unter „Meine Daten“ und in dessen Download; der Export durch den Verein enth
   Protokoll zählt verschickt/gescheitert/ohne Adresse (Aktion `dunning_email`, keine Adressen).
 - Alle E-Mails an Mitglieder (Mahnschreiben, Vorabankündigung) laufen über `ClubMailer`: Absender, Antwortadresse,
   Nextclouds Vorlage mit maskiertem Text, Fehler ins Log und als `false` zurück. Neue E-Mail-Arten nutzen ihn ebenfalls.
+- Die Oberfläche verschickt Mahnschreiben und Vorabankündigungen in Gruppen von 20 Personen (`js/batches.js`), damit keine
+  Anfrage an das Zeitlimit des Servers stößt. Bricht eine ab, wird nicht weiter verschickt: Was bestätigt ist, zählt als
+  verschickt, der Rest kommt ins PDF bzw. wird mit Namen genannt, und die Meldung sagt, für wie viele Personen es unklar ist.
+  Das Protokoll hat je Gruppe einen Eintrag.
 
 ## Mitgliederimport
 CSV-Import (`MemberImportService`, Knopf „CSV importieren“ im Reiter „Mitglieder“, Recht „Mitglieder verwalten“). Die Oberfläche
@@ -257,7 +261,7 @@ Oberfläche schickt 20), jede Zeile über `MemberService::create()` samt Protoko
   frühestes Einzugsdatum fünf TARGET2-Bankarbeitstage nach heute (lokales Datum). Optional wählt man im Reiter ein späteres
   Einzugsdatum (höchstens ein Jahr voraus, früher als möglich wird mit dem frühesten Datum abgelehnt, Wochenende/Feiertag
   → nächster TARGET2-Tag); Vorschau, Vorabankündigung und Datei nutzen dann dasselbe Datum.
-- **Vorabankündigung (freiwillig)** (`SepaPrenotificationService`, `POST /sepa/notice`, Recht „SEPA-Export“): je Mitglied
+- **Vorabankündigung (freiwillig)** (`SepaPrenotificationService`, `POST /sepa/notice`, Recht „SEPA-Export“, auf Wunsch nur für `memberIds`): je Mitglied
   eine E-Mail mit genau den Buchungen, die der Export für dasselbe Konto und Datum enthielte - Betrag und Verwendungszweck je
   Buchung, Einzugsdatum, Gläubiger-ID, Mandatsreferenz, nur die letzten vier Stellen der IBAN. Der Export hängt nie davon ab:
   Vereine können ebenso mit der Beitragsrechnung, der Satzung oder auf Papier ankündigen. Die Oberfläche warnt (ohne zu
@@ -491,5 +495,5 @@ Das Repository ist öffentlich. Keine echten Mitgliederdaten, Domains, Servernam
 - SQL nur über Query-Builder mit Parametern, SEPA-XML mit Escaping, CSV-Export gegen Formelinjektion geschützt.
 - Personen sind vereinsübergreifend geteilt. Seit 1.23.0 ändert IBAN/BIC, E-Mail und „verstorben“ nur, wer die Person in allen ihren Vereinen verwalten darf, und ein Konto verknüpft nur, wer überall Rollen verwalten darf (siehe „Rechte“). Name und Anschrift bleiben für jeden Verein der Person änderbar.
 - Kontosuche: Der Rollen-Reiter sucht Konten über Nextclouds Teilen-Suche und hält sich damit an deren Einschränkungen (nur eigene Gruppen, keine Aufzählung). Die Kontosuche im Mitgliederformular nennt die verknüpfte Person nur, wenn sie im eigenen Verein ist.
-- Mahnungen und Mitgliedsbestätigungen per E-Mail sind je Konto begrenzt (20 bzw. 60 Aufrufe pro Stunde, `#[UserRateLimit]`).
+- Mahnungen und Mitgliedsbestätigungen per E-Mail sind je Konto begrenzt (100 bzw. 60 Aufrufe pro Stunde, `#[UserRateLimit]`).
 - CSV-Felder mit Zeilenumbruch (auch `\r`), Semikolon oder Anführungszeichen werden in Anführungszeichen gesetzt.

@@ -114,12 +114,13 @@ class SepaController extends ApiController {
      * @NoAdminRequired
      *
      * Optional: advance notice of the coming collection by email to the members in it (same account and collection
-     * date as preview/export). The export does not depend on it.
+     * date as preview/export); `memberIds` (comma-separated) limits it to some of them. The export does not depend on it.
      */
     #[RequirePermission('verein.sepa.export')]
-    public function notice(int $clubId, ?int $accountId = null, ?string $collectionDate = null): JSONResponse {
+    public function notice(int $clubId, ?int $accountId = null, ?string $collectionDate = null, ?string $memberIds = null): JSONResponse {
         try {
-            return new JSONResponse(['status' => 'ok'] + $this->notice->send($clubId, $accountId, $collectionDate));
+            return new JSONResponse(['status' => 'ok'] + $this->notice->send($clubId, $accountId, $collectionDate,
+                $memberIds === null ? null : array_map('intval', explode(',', $memberIds))));
         } catch (\Throwable $e) {
             return $this->errorResponse($e);
         }
